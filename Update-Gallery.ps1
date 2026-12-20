@@ -8,7 +8,17 @@ $repoDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $assetsDir = Join-Path $repoDir "assets"
 $imageExtensions = @(".png", ".jpg", ".jpeg", ".webp", ".gif")
 
-# Auto-locate parent source folder (Two Souls Plan) if present
+# Excluded character filenames (kept on disk in source folder, omitted from website)
+$excludedCharacters = @(
+    "ishita with fancy cloths"
+)
+
+# Priority order for featured characters
+$characterPriority = @{
+    "vikrant" = 1
+    "ishita"  = 2
+}
+
 $parentWebsite = Split-Path -Parent $repoDir
 $sourceRoot = if ($parentWebsite) { Split-Path -Parent $parentWebsite } else { $null }
 
@@ -56,6 +66,12 @@ if ($sourceRoot -and (Test-Path (Join-Path $sourceRoot "Arts"))) {
     Write-Host "  Synced $($c0 + $c1 + $c2 + $c3) new/updated image(s)."
 }
 
+# Remove excluded character copy from repo assets so it is not uploaded needlessly
+$excludedCopy = Join-Path $assetsDir "Arts\Characters\Ishita with fancy cloths.png"
+if (Test-Path $excludedCopy) {
+    Remove-Item -Path $excludedCopy -Force
+}
+
 function Get-NaturalSortKey {
     param([string]$Text)
     return [regex]::Replace($Text, '\d+', { param($m) $m.Value.PadLeft(10, '0') }).ToLowerInvariant()
@@ -92,11 +108,23 @@ function Get-ImageEntries {
     return $items
 }
 
-# 0. Concept / Posters
+# 0. Posters & Logo
 $posters = @(Get-ImageEntries -FolderPath (Join-Path $assetsDir "Poster") -RelativePrefix "assets/Poster")
 
-# 1. Characters
-$characters = @(Get-ImageEntries -FolderPath (Join-Path $assetsDir "Arts\Characters") -RelativePrefix "assets/Arts/Characters")
+# 1. Characters (Vikrant first, Ishita second, exclude fancy cloths, then alphabetical)
+$rawCharacters = @(Get-ImageEntries -FolderPath (Join-Path $assetsDir "Arts\Characters") -RelativePrefix "assets/Arts/Characters")
+$characters = @(
+    $rawCharacters |
+        Where-Object { $excludedCharacters -notcontains $_.name.ToLowerInvariant() } |
+        Sort-Object {
+            $key = $_.name.ToLowerInvariant()
+            if ($characterPriority.ContainsKey($key)) {
+                "0_$($characterPriority[$key].ToString().PadLeft(4, '0'))"
+            } else {
+                "1_$(Get-NaturalSortKey $_.name)"
+            }
+        }
+)
 
 # 2. Maps
 $maps = @(Get-ImageEntries -FolderPath (Join-Path $assetsDir "Maps") -RelativePrefix "assets/Maps")
@@ -127,8 +155,8 @@ if (Test-Path $storyDir) {
 }
 
 $manifest = [ordered]@{
-    projectTitle    = "Echo of Two Worlds"
-    projectSubtitle = "Game Design Document"
+    projectTitle    = "Project 2 Souls"
+    projectSubtitle = "Echo of Two Worlds"
     updatedAt       = (Get-Date -Format "yyyy-MM-dd HH:mm")
     posters         = $posters
     characters      = $characters

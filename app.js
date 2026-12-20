@@ -28,7 +28,6 @@
       .replace(/'/g, "&#39;");
   }
 
-  // Helper to resolve an image from data.posters by base name (case-insensitive, e.g. "poster" or "1")
   function findPoster(nameKey) {
     const posters = data.posters || [];
     const target = String(nameKey).toLowerCase();
@@ -39,53 +38,39 @@
     );
   }
 
-  // =========================================================================
-  // Concept Page Content — Easy to expand with additional sections & images
-  // =========================================================================
-  const CONCEPT_CONTENT = {
-    title: "Echo of Two Worlds",
-    eyebrow: "Game Concept",
-    subEyebrow: "Goa, India",
-    tags: [
-      { label: "Narrative Open-World", style: "accent" },
-      { label: "Crime & Paranormal", style: "spectral" },
-      { label: "Single-Player", style: "" }
-    ],
-    posterImageKey: "poster",
-    premiseKicker: "01 / Concept Overview",
-    premiseText:
-      "Echo of Two Worlds is a narrative-driven, open-world crime and paranormal adventure set in a Goa-inspired region of India. You play Vikrant, an IPS inspector with a corrupt past, who is transferred from Delhi to a coastal district ruled by gangs. When a prison break turns into a manhunt and an explosion takes his wife Ishita, she returns as a ghost that only he can see. Vikrant works the law and the criminals around it, and he and Ishita also step into the world of the dead whenever the haunting of this place reveals itself. Together they uncover what is wrong with this place.",
-    specs: [
-      { label: "Genre", value: "Narrative Open-World Crime & Paranormal Adventure" },
-      { label: "Setting", value: "Goa-Inspired Coastal District, India" },
-      { label: "Protagonist", value: "Vikrant — IPS Inspector" },
-      { label: "Companion", value: "Ishita — Visible Only to Vikrant" },
-      { label: "Two Worlds", value: "The Law & Underworld  /  The World of the Dead" }
-    ],
-    features: [
-      {
-        kicker: "02 / Exploration & Traversal",
-        title: "On Foot & By Police Vehicle",
-        imageKey: "1",
-        caption: "Patrol & Companion Travel",
-        text: "You explore the region on foot and by police vehicle. Ishita travels with you, sitting beside you, in the back seat, or on top of the car."
-      }
-    ]
-  };
+  // Set header logo image from Poster/logo.png
+  const logoAsset = findPoster("logo");
+  const brandLogoImg = document.getElementById("brandLogoImg");
+  if (logoAsset && brandLogoImg) {
+    brandLogoImg.src = encodeAssetPath(logoAsset.path);
+  }
 
   // =========================================================================
-  // Extensible Tab Registry (Concept is the default first page)
+  // Tab Registry (Exact requested order:
+  // Gameplay & Concept -> Story -> Characters -> Maps -> Vehicles -> Asset List [disabled])
   // =========================================================================
   const TABS = [
     {
-      id: "concept",
-      label: "Concept",
+      id: "gameplay-concept",
+      label: "Gameplay & Concept",
       count: null,
       showSearch: false,
-      searchPlaceholder: "",
+      disabled: false,
       icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-        <rect x="3" y="3" width="18" height="18" rx="2"/>
+        <rect x="3" y="3" width="18" height="18" rx="2.5"/>
         <path d="M7 8h10M7 12h10M7 16h6" stroke-linecap="round"/>
+      </svg>`
+    },
+    {
+      id: "story",
+      label: "Story",
+      count: `${data.chapters.length} Ch`,
+      showSearch: true,
+      disabled: false,
+      searchPlaceholder: "Filter chapters or page #...",
+      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
       </svg>`
     },
     {
@@ -93,6 +78,7 @@
       label: "Characters",
       count: data.characters.length,
       showSearch: true,
+      disabled: false,
       searchPlaceholder: "Search characters...",
       icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
         <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
@@ -105,6 +91,7 @@
       label: "Maps",
       count: data.maps.length,
       showSearch: true,
+      disabled: false,
       searchPlaceholder: "Filter maps...",
       icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
         <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
@@ -112,35 +99,36 @@
       </svg>`
     },
     {
-      id: "story",
-      label: "Story",
-      count: `${data.chapters.length} Ch`,
-      showSearch: true,
-      searchPlaceholder: "Filter chapters or page #...",
-      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
-        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
-      </svg>`
-    },
-    {
       id: "vehicles",
       label: "Vehicles",
       count: data.vehicles.length,
       showSearch: true,
+      disabled: false,
       searchPlaceholder: "Filter vehicles...",
       icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
         <path d="M5 17H3a1 1 0 0 1-1-1v-4l2.4-5.2A2 2 0 0 1 6.2 5.5h11.6a2 2 0 0 1 1.8 1.3L22 12v4a1 1 0 0 1-1 1h-2"/>
         <circle cx="7" cy="17" r="2.2"/><circle cx="17" cy="17" r="2.2"/>
         <line x1="9.2" y1="17" x2="14.8" y2="17"/>
       </svg>`
+    },
+    {
+      id: "asset-list",
+      label: "Asset List",
+      count: null,
+      showSearch: false,
+      disabled: true,
+      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+        <polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>
+      </svg>`
     }
   ];
 
   // Application State
   const state = {
-    activeTab: "concept",
+    activeTab: "gameplay-concept",
     selectedChapterId: null,
-    storyViewMode: "strip", // "strip" | "single" | "grid"
+    storyViewMode: "strip",
     singlePageIndex: 0,
     charGridLarge: false,
     searchQuery: ""
@@ -155,25 +143,25 @@
   const footerMeta = document.getElementById("footerMeta");
   const backToTop = document.getElementById("backToTop");
 
-  // Branding & Footer Metadata
-  document.getElementById("projectTitle").textContent = (data.projectTitle || "ECHO OF TWO WORLDS").toUpperCase();
-  document.getElementById("projectSubtitle").textContent = data.projectSubtitle || "Game Design Document";
+  // Branding & Footer Info
+  document.getElementById("projectTitle").textContent = (data.projectTitle || "PROJECT 2 SOULS").toUpperCase();
+  document.getElementById("projectSubtitle").textContent = data.projectSubtitle || "Echo of Two Worlds";
   const totalStoryPages = data.chapters.reduce((sum, ch) => sum + ch.pageCount, 0);
   footerMeta.textContent = `${data.characters.length} Characters • ${data.maps.length} Maps • ${data.chapters.length} Story Chapter (${totalStoryPages} Pages) • ${data.vehicles.length} Vehicle • Updated ${data.updatedAt}`;
 
   // =========================================================================
-  // Hash Routing (#concept, #characters, #maps, #story, #story/chapter-1, #vehicles)
+  // Hash Routing
   // =========================================================================
   function parseHash() {
     const raw = window.location.hash.replace(/^#/, "").trim();
     if (!raw) {
-      state.activeTab = "concept";
+      state.activeTab = "gameplay-concept";
       state.selectedChapterId = null;
       return;
     }
     const [tabId, subId] = raw.split("/");
-    const validTab = TABS.find((t) => t.id === tabId);
-    state.activeTab = validTab ? validTab.id : "concept";
+    const validTab = TABS.find((t) => t.id === tabId && !t.disabled);
+    state.activeTab = validTab ? validTab.id : "gameplay-concept";
     if (state.activeTab === "story" && subId) {
       const ch = data.chapters.find((c) => c.id === subId);
       state.selectedChapterId = ch ? ch.id : null;
@@ -184,6 +172,8 @@
   }
 
   function navigateTo(tabId, chapterId = null) {
+    const targetTab = TABS.find((t) => t.id === tabId);
+    if (!targetTab || targetTab.disabled) return;
     const targetHash = chapterId ? `#${tabId}/${chapterId}` : `#${tabId}`;
     if (window.location.hash !== targetHash) {
       window.location.hash = targetHash;
@@ -205,25 +195,27 @@
   });
 
   // =========================================================================
-  // Render Tabs
+  // Render Navigation Bar
   // =========================================================================
   function renderTabs() {
     tabNav.innerHTML = TABS.map((tab) => {
       const isActive = state.activeTab === tab.id;
       const countHtml = tab.count !== null ? `<span class="tab-count">${escapeHtml(tab.count)}</span>` : "";
+      const soonHtml = tab.disabled ? `<span class="tab-soon">Soon</span>` : "";
       return `
         <button type="button"
-          class="tab-btn ${isActive ? "active" : ""}"
+          class="tab-btn ${isActive ? "active" : ""} ${tab.disabled ? "is-disabled" : ""}"
           role="tab"
           aria-selected="${isActive}"
+          ${tab.disabled ? 'disabled aria-disabled="true" tabindex="-1"' : ""}
           data-tab="${tab.id}">
           ${tab.icon}
           <span>${escapeHtml(tab.label)}</span>
-          ${countHtml}
+          ${countHtml}${soonHtml}
         </button>`;
     }).join("");
 
-    tabNav.querySelectorAll(".tab-btn").forEach((btn) => {
+    tabNav.querySelectorAll(".tab-btn:not(:disabled)").forEach((btn) => {
       btn.addEventListener("click", () => {
         navigateTo(btn.dataset.tab);
       });
@@ -238,146 +230,318 @@
   }
 
   // =========================================================================
-  // Tab 0: Concept (Default First Page)
+  // Tab 1: Gameplay & Concept (Default Main Page)
   // =========================================================================
-  function renderConcept() {
-    const posterAsset = findPoster(CONCEPT_CONTENT.posterImageKey);
-    const conceptLightboxItems = [];
+  let sectionObserver = null;
 
-    if (posterAsset) {
-      conceptLightboxItems.push({
-        title: `${CONCEPT_CONTENT.title} — Key Art Poster`,
-        badge: "Key Art",
-        fileName: posterAsset.fileName,
-        src: encodeAssetPath(posterAsset.path)
+  function renderGameplayConcept() {
+    const lbItems = [];
+    function registerArt(key, title, badge) {
+      const asset = findPoster(key);
+      if (!asset) return null;
+      const idx = lbItems.length;
+      lbItems.push({
+        title,
+        badge,
+        fileName: asset.fileName,
+        src: encodeAssetPath(asset.path)
       });
+      return { asset, idx };
     }
 
-    const featuresHtml = CONCEPT_CONTENT.features
-      .map((feat, idx) => {
-        const imgAsset = findPoster(feat.imageKey);
-        let lbIdx = -1;
-        if (imgAsset) {
-          lbIdx = conceptLightboxItems.length;
-          conceptLightboxItems.push({
-            title: `${feat.title} — ${feat.caption || feat.kicker}`,
-            badge: "Concept",
-            fileName: imgAsset.fileName,
-            src: encodeAssetPath(imgAsset.path)
-          });
-        }
-        const reverseClass = idx % 2 === 1 ? "reverse" : "";
-        return `
-          <hr class="concept-divider" />
-          <section class="concept-feature ${reverseClass}">
-            ${
-              imgAsset
-                ? `<div class="concept-feature-media" data-lb-idx="${lbIdx}" tabindex="0" role="button" aria-label="Inspect ${escapeHtml(feat.title)} artwork">
-                    <img src="${encodeAssetPath(imgAsset.path)}" alt="${escapeHtml(feat.title)}" loading="lazy" decoding="async" />
-                    <span class="poster-zoom-hint">Inspect Artwork ↗</span>
-                  </div>`
-                : ""
-            }
-            <div class="concept-feature-copy">
-              <div class="concept-block-kicker">${escapeHtml(feat.kicker)}</div>
-              <h2 class="concept-feature-title">${escapeHtml(feat.title)}</h2>
-              <p class="concept-feature-text">${escapeHtml(feat.text)}</p>
-            </div>
-          </section>
-        `;
-      })
-      .join("");
+    function artHtml(entry, ratioClass, label = "Inspect") {
+      if (!entry) return "";
+      return `
+        <div class="art-frame ${ratioClass}" data-lb-idx="${entry.idx}" tabindex="0" role="button" aria-label="Inspect ${escapeHtml(entry.asset.name)}">
+          <img src="${encodeAssetPath(entry.asset.path)}" alt="${escapeHtml(entry.asset.name)}" loading="${entry.idx === 0 ? "eager" : "lazy"}" decoding="async" />
+          <span class="poster-zoom-hint">${escapeHtml(label)} ↗</span>
+        </div>`;
+    }
+
+    const poster = registerArt("poster", "Echo of Two Worlds — Key Art Poster", "Key Art");
+    const img2   = registerArt("2",  "The Core Idea — Living & Dead Worlds", "Core Idea");
+    const img3   = registerArt("3",  "The Goa-Inspired Region — Landmarks", "World");
+    const img4   = registerArt("4",  "The Goa-Inspired Region — Interiors & Coast", "World");
+    const img1   = registerArt("1",  "Exploration & Travel — Inside the Police Vehicle", "Exploration");
+    const img5   = registerArt("5",  "Exploration & Travel — Ishita on the Roof", "Exploration");
+    const img6   = registerArt("6",  "No-UI Navigation — Manual Map", "Navigation");
+    const img7   = registerArt("7",  "No-UI Navigation — Ishita Guiding at Intersections", "Navigation");
+    const img8   = registerArt("8",  "Crime & Law — Investigations & Checkpoints", "Crime & Law");
+    const img9   = registerArt("9",  "Crime & Law — Moral Choices & Consequences", "Crime & Law");
+    const img10  = registerArt("10", "The Dead & Paranormal — Restless Spirits", "Paranormal");
+    const img11  = registerArt("11", "The Dead & Paranormal — Corrupted Ghosts", "Paranormal");
+    const img12  = registerArt("12", "Stealth or Direct Action — Combat & Ishita", "Action");
+    const img13  = registerArt("13", "Stealth or Direct Action — Tactical Infiltration", "Stealth");
+    const img14  = registerArt("14", "Stealth or Direct Action — Spectral Distractions", "Stealth");
+    const img15  = registerArt("15", "Secrets & Side Activities", "Side Activities");
+    const img16  = registerArt("16", "Echo of Two Worlds — Coastal Highway at Night", "Finale");
+
+    const jumpSections = [
+      { id: "sec-overview", label: "Overview" },
+      { id: "sec-core-idea", label: "Core Idea" },
+      { id: "sec-world", label: "The World" },
+      { id: "sec-exploration", label: "Exploration" },
+      { id: "sec-navigation", label: "Navigation" },
+      { id: "sec-crime", label: "Crime & Law" },
+      { id: "sec-paranormal", label: "Paranormal" },
+      { id: "sec-stealth", label: "Stealth & Action" },
+      { id: "sec-secrets", label: "Secrets" }
+    ];
 
     mainContent.innerHTML = `
       <div class="concept-page">
-        <section class="concept-hero">
+        <!-- Quick Jump Menu -->
+        <nav class="section-jump-bar" aria-label="Concept Sections">
+          <span class="jump-label">Jump To</span>
+          ${jumpSections
+            .map(
+              (s, i) =>
+                `<button type="button" class="jump-pill ${i === 0 ? "active" : ""}" data-jump="${s.id}">${escapeHtml(s.label)}</button>`
+            )
+            .join("")}
+        </nav>
+
+        <!-- 01 / Hero & Overview -->
+        <section class="concept-hero concept-section" id="sec-overview">
           <div class="concept-hero-header">
             <div>
               <div class="concept-eyebrow">
-                <span>${escapeHtml(CONCEPT_CONTENT.eyebrow)}</span>
+                <span>Project 2 Souls</span>
                 <span class="concept-eyebrow-sep"></span>
-                <span>${escapeHtml(CONCEPT_CONTENT.subEyebrow)}</span>
+                <span>Game Concept &amp; Gameplay</span>
               </div>
-              <h1 class="concept-main-title">${escapeHtml(CONCEPT_CONTENT.title)}</h1>
+              <h1 class="concept-main-title">Echo of Two Worlds</h1>
             </div>
             <div class="concept-hero-meta">
-              ${CONCEPT_CONTENT.tags
-                .map((t) => `<span class="meta-chip ${escapeHtml(t.style)}">${escapeHtml(t.label)}</span>`)
-                .join("")}
+              <span class="meta-chip accent">Open-World Crime &amp; Paranormal</span>
+              <span class="meta-chip">Goa-Inspired India</span>
+              <span class="meta-chip">Narrative Single-Player</span>
             </div>
           </div>
 
-          ${
-            posterAsset
-              ? `<div class="concept-poster-frame" data-lb-idx="0" tabindex="0" role="button" aria-label="Inspect Key Art Poster">
-                  <img src="${encodeAssetPath(posterAsset.path)}" alt="${escapeHtml(CONCEPT_CONTENT.title)} Poster" decoding="async" />
-                  <span class="poster-zoom-hint">Inspect Poster ↗</span>
-                </div>`
-              : ""
-          }
+          ${artHtml(poster, "ratio-16x9", "Inspect Poster")}
 
           <div class="concept-overview-grid">
             <div>
-              <div class="concept-block-kicker">${escapeHtml(CONCEPT_CONTENT.premiseKicker)}</div>
-              <p class="concept-lead">${escapeHtml(CONCEPT_CONTENT.premiseText)}</p>
+              <div class="concept-block-kicker">01 / Overview</div>
+              <p class="concept-lead">Echo of Two Worlds is a narrative-driven, open-world crime and paranormal adventure set in a Goa-inspired region of India. You play Vikrant, an IPS inspector with a corrupt past, who is transferred from Delhi to a coastal district ruled by gangs. When a prison break turns into a manhunt and an explosion takes his wife Ishita, she returns as a ghost that only he can see. Vikrant works the law and the criminals around it, and he and Ishita also step into the world of the dead whenever the haunting of this place reveals itself. Together they uncover what is wrong with this place.</p>
             </div>
 
             <aside class="concept-spec-card" aria-label="Project Summary">
               <h2 class="spec-card-title">At a Glance</h2>
               <ul class="spec-list">
-                ${CONCEPT_CONTENT.specs
-                  .map(
-                    (s) => `
-                  <li class="spec-row">
-                    <span class="spec-label">${escapeHtml(s.label)}</span>
-                    <span class="spec-value">${escapeHtml(s.value)}</span>
-                  </li>`
-                  )
-                  .join("")}
+                <li class="spec-row">
+                  <span class="spec-label">Project</span>
+                  <span class="spec-value">Project 2 Souls — Echo of Two Worlds</span>
+                </li>
+                <li class="spec-row">
+                  <span class="spec-label">Genre</span>
+                  <span class="spec-value">Narrative Open-World Crime &amp; Paranormal Adventure</span>
+                </li>
+                <li class="spec-row">
+                  <span class="spec-label">Setting</span>
+                  <span class="spec-value">Goa-Inspired Coastal Region, India</span>
+                </li>
+                <li class="spec-row">
+                  <span class="spec-label">Protagonist</span>
+                  <span class="spec-value">Vikrant — IPS Inspector</span>
+                </li>
+                <li class="spec-row">
+                  <span class="spec-label">Companion</span>
+                  <span class="spec-value">Ishita — Visible Only to Vikrant</span>
+                </li>
               </ul>
             </aside>
           </div>
         </section>
 
-        ${featuresHtml}
+        <hr class="concept-divider" />
+
+        <!-- 02 / The Core Idea (Image 2) -->
+        <section class="editorial-split concept-section" id="sec-core-idea">
+          <div class="editorial-copy">
+            <div class="concept-block-kicker">02 / Concept Pillar</div>
+            <h2 class="editorial-title">The Core Idea</h2>
+            <ul class="editorial-bullets">
+              <li><strong>The living world:</strong> gangs, drug cartels, checkpoints, crime scenes, and the moral grey of a cop who can be paid to look away.</li>
+              <li><strong>The dead world:</strong> wandering spirits with unfinished wishes, haunted places, and corrupted ghosts.</li>
+            </ul>
+          </div>
+          ${artHtml(img2, "ratio-4x3", "Inspect")}
+        </section>
 
         <hr class="concept-divider" />
 
-        <section class="archive-strip" aria-label="Design Archive Sections">
-          <div class="archive-strip-header">
-            <h2 class="archive-strip-title">Explore the Production Archive</h2>
+        <!-- 03 / The World (Images 3 & 4) -->
+        <section class="editorial-stack concept-section" id="sec-world">
+          <div class="editorial-copy wide">
+            <div class="concept-block-kicker">03 / Setting &amp; Environments</div>
+            <h2 class="editorial-title">A Continuous Goa-Inspired Open World</h2>
+            <p class="editorial-text">The game takes place across a large, Goa-inspired region that you explore on foot and by police vehicle, with Ishita as your companion. The environments include:</p>
           </div>
+
+          <ul class="editorial-bullets two-col">
+            <li>Golden coastlines and beach roads with palm trees and fishing villages.</li>
+            <li>Dense, rainy monsoon forests, including the feared Pernem Forest.</li>
+            <li>Red laterite plateaus, mining roads, paddy fields and quiet villages.</li>
+            <li>Whitewashed churches, old roadside cafes, a crumbling sea fort and the walled Aguada Prison.</li>
+            <li>An abandoned town that the locals warn you to stay away from.</li>
+          </ul>
+
+          <p class="editorial-text" style="max-width: 900px;">The world is one continuous open map with a time-and-day cycle, so crime and the paranormal exist side by side wherever you go.</p>
+
+          <div class="art-grid-2">
+            ${artHtml(img3, "ratio-3x2", "Inspect")}
+            ${artHtml(img4, "ratio-3x2", "Inspect")}
+          </div>
+        </section>
+
+        <!-- Gameplay Section Banner -->
+        <div class="chapter-banner">
+          <div>
+            <div class="concept-block-kicker" style="margin-bottom: 4px;">Core Systems</div>
+            <h2 class="chapter-banner-title">Gameplay</h2>
+          </div>
+          <span class="chapter-banner-note">6 Pillars • Open World, Investigation &amp; Spectral Companion</span>
+        </div>
+
+        <!-- 04 / Exploration and Travel (Images 1 & 5) -->
+        <section class="editorial-stack concept-section" id="sec-exploration">
+          <div class="editorial-copy wide">
+            <div class="concept-block-kicker">04 / Gameplay — Mobility</div>
+            <h2 class="editorial-title">Exploration and Travel</h2>
+            <p class="editorial-text">You explore the region on foot and by police vehicle. Ishita travels with you, sitting beside you, in the back seat, or on top of the car.</p>
+          </div>
+          <div class="art-grid-2">
+            ${artHtml(img1, "ratio-16x10", "Inspect")}
+            ${artHtml(img5, "ratio-16x10", "Inspect")}
+          </div>
+        </section>
+
+        <hr class="concept-divider" />
+
+        <!-- 05 / Manual Map & Spectral Guidance (Images 6 & 7) -->
+        <section class="editorial-stack concept-section" id="sec-navigation">
+          <div class="editorial-copy wide">
+            <div class="concept-block-kicker">05 / Gameplay — Diegetic Navigation</div>
+            <h2 class="editorial-title">No Navigation UI — Guided by Ishita</h2>
+            <p class="editorial-text">The game has no navigation UI. Vikrant must open the map manually each time to identify points of interest. Ishita then guides him by appearing at road intersections and standing in the direction the player needs to take, pointing toward the correct path.</p>
+          </div>
+          <div class="art-grid-2">
+            ${artHtml(img6, "ratio-4x3", "Inspect")}
+            ${artHtml(img7, "ratio-4x3", "Inspect")}
+          </div>
+        </section>
+
+        <hr class="concept-divider" />
+
+        <!-- 06 / Crime and Law (Images 8 & 9) -->
+        <section class="editorial-stack concept-section" id="sec-crime">
+          <div class="editorial-copy wide">
+            <div class="concept-block-kicker">06 / Gameplay — Living World</div>
+            <h2 class="editorial-title">Crime and Law</h2>
+            <p class="editorial-text">Players deal with drug cartels and other criminal enemies. Activities include investigating crime scenes, following missing person cases, and stopping passing vehicles for inspections while driving.</p>
+            <p class="editorial-text">In certain situations, the player can choose to let criminals go in exchange for money, or arrest them and send them to jail to earn reputation stars. Vikrant’s corrupt past gives these choices weight, and they shape how the locals, the gangs and the story respond to him.</p>
+          </div>
+          <div class="art-grid-2">
+            ${artHtml(img8, "ratio-16x9", "Inspect")}
+            ${artHtml(img9, "ratio-16x9", "Inspect")}
+          </div>
+        </section>
+
+        <hr class="concept-divider" />
+
+        <!-- 07 / The Dead and the Paranormal (Images 10 & 11) -->
+        <section class="editorial-stack concept-section" id="sec-paranormal">
+          <div class="editorial-copy wide">
+            <div class="concept-block-kicker">07 / Gameplay — Dead World</div>
+            <h2 class="editorial-title">The Dead and the Paranormal</h2>
+            <p class="editorial-text">Players encounter the dead and help fulfil their final wishes so they can find peace. Haunted houses, lonely roads and abandoned places hold restless spirits waiting for help, and they are part of the open world at all times. Players may also meet unexpected, dangerous confrontations with corrupted ghosts.</p>
+          </div>
+          <div class="art-grid-2">
+            ${artHtml(img10, "ratio-16x9", "Inspect")}
+            ${artHtml(img11, "ratio-16x9", "Inspect")}
+          </div>
+        </section>
+
+        <hr class="concept-divider" />
+
+        <!-- 08 / Stealth or Direct Action (Images 12, 13 & 14) -->
+        <section class="editorial-stack concept-section" id="sec-stealth">
+          <div class="editorial-copy wide">
+            <div class="concept-block-kicker">08 / Gameplay — Encounters</div>
+            <h2 class="editorial-title">Stealth or Direct Action</h2>
+            <p class="editorial-text">When entering enemy territory, Vikrant can approach situations through stealth or direct action, though at certain moments the choice may be restricted by the story.</p>
+            <p class="editorial-text">Ishita plays a pivotal role in these encounters. At the player’s command, she can distract guards from behind, letting the player sneak up for takedowns, or create environmental distractions such as slamming doors and flickering lights. Every action Ishita performs is initially non-lethal, but as the chapters progress, things begin to change.</p>
+          </div>
+          <div class="art-mosaic-3">
+            ${artHtml(img12, "ratio-16x9", "Inspect")}
+            <div class="art-grid-2">
+              ${artHtml(img13, "ratio-16x9", "Inspect")}
+              ${artHtml(img14, "ratio-16x9", "Inspect")}
+            </div>
+          </div>
+        </section>
+
+        <hr class="concept-divider" />
+
+        <!-- 09 / Secrets and Side Activities (Image 15) -->
+        <section class="editorial-split concept-section" id="sec-secrets">
+          <div class="editorial-copy">
+            <div class="concept-block-kicker">09 / Gameplay — Discovery</div>
+            <h2 class="editorial-title">Secrets and Side Activities</h2>
+            <p class="editorial-text">The main story is deep and narrative-driven, and it is surrounded by additional activities and secrets that unfold as players explore the region: missing person cases, haunted places, spirit wishes, gang territories and hidden clues about the place itself.</p>
+          </div>
+          ${artHtml(img15, "ratio-16x9", "Inspect")}
+        </section>
+
+        <hr class="concept-divider" />
+
+        <!-- Closing Cinematic Image 16 -->
+        <section class="finale-wrap" aria-label="Closing Concept Artwork">
+          ${artHtml(img16, "ratio-16x9", "Inspect Artwork")}
+          <div class="finale-caption">
+            <span>Echo of Two Worlds</span>
+            <span>Project 2 Souls — Concept &amp; Gameplay Pitch</span>
+          </div>
+        </section>
+
+        <hr class="concept-divider" />
+
+        <!-- Quick Archive Directory -->
+        <section class="archive-strip" aria-label="Production Archive Sections">
+          <h2 class="archive-strip-title">Continue Exploring the Project</h2>
           <div class="archive-cards">
-            <button type="button" class="archive-card" data-nav="characters">
+            <button type="button" class="archive-card" data-nav="story">
               <div class="archive-card-top">
                 ${TABS[1].icon}
+                <span class="archive-card-count">${data.chapters.length} Chapter • ${totalStoryPages} Pages</span>
+              </div>
+              <div>
+                <h3 class="archive-card-name">Story</h3>
+                <p class="archive-card-sub">Read Chapter 1 visual storyboards</p>
+              </div>
+            </button>
+
+            <button type="button" class="archive-card" data-nav="characters">
+              <div class="archive-card-top">
+                ${TABS[2].icon}
                 <span class="archive-card-count">${data.characters.length} Sheets</span>
               </div>
               <div>
                 <h3 class="archive-card-name">Characters</h3>
-                <p class="archive-card-sub">Full turnaround references &amp; cast lineup</p>
+                <p class="archive-card-sub">Vikrant, Ishita &amp; full cast turnarounds</p>
               </div>
             </button>
 
             <button type="button" class="archive-card" data-nav="maps">
               <div class="archive-card-top">
-                ${TABS[2].icon}
+                ${TABS[3].icon}
                 <span class="archive-card-count">${data.maps.length} Regions</span>
               </div>
               <div>
                 <h3 class="archive-card-name">Maps</h3>
-                <p class="archive-card-sub">Coastal landmarks, interiors &amp; wilderness</p>
-              </div>
-            </button>
-
-            <button type="button" class="archive-card" data-nav="story">
-              <div class="archive-card-top">
-                ${TABS[3].icon}
-                <span class="archive-card-count">${data.chapters.length} Chapter • ${totalStoryPages} Pages</span>
-              </div>
-              <div>
-                <h3 class="archive-card-name">Story</h3>
-                <p class="archive-card-sub">Illustrated storyboards by chapter</p>
+                <p class="archive-card-sub">Goa coastal landmarks &amp; wilderness</p>
               </div>
             </button>
 
@@ -388,7 +552,7 @@
               </div>
               <div>
                 <h3 class="archive-card-name">Vehicles</h3>
-                <p class="archive-card-sub">Goa Police patrol vehicle blueprints</p>
+                <p class="archive-card-sub">Goa Police Bolero concept blueprint</p>
               </div>
             </button>
           </div>
@@ -396,11 +560,10 @@
       </div>
     `;
 
-    // Lightbox click bindings for Poster & Feature artwork
+    // Bind lightbox on all concept art frames
     mainContent.querySelectorAll("[data-lb-idx]").forEach((el) => {
       const idx = Number(el.dataset.lbIdx);
-      if (idx < 0) return;
-      const open = () => openLightbox(conceptLightboxItems, idx);
+      const open = () => openLightbox(lbItems, idx);
       el.addEventListener("click", open);
       el.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -410,151 +573,40 @@
       });
     });
 
-    // Quick archive navigation cards
+    // Quick archive navigation
     mainContent.querySelectorAll(".archive-card[data-nav]").forEach((card) => {
       card.addEventListener("click", () => navigateTo(card.dataset.nav));
     });
-  }
 
-  // =========================================================================
-  // Tab 1: Characters
-  // =========================================================================
-  function renderCharacters() {
-    const q = state.searchQuery.trim().toLowerCase();
-    const list = q
-      ? data.characters.filter((c) => c.name.toLowerCase().includes(q))
-      : data.characters;
-
-    mainContent.innerHTML = `
-      <div class="section-header">
-        <div>
-          <div class="section-kicker">Cast &amp; Turnaround Sheets</div>
-          <h1 class="section-title">Characters</h1>
-          <p class="section-desc">Character design sheets from <code>Arts/Characters</code>. Click any sheet to inspect full resolution with zoom &amp; pan.</p>
-        </div>
-        <div class="section-toolbar">
-          <div class="segmented-control" role="group" aria-label="Grid size">
-            <button type="button" class="seg-btn ${!state.charGridLarge ? "active" : ""}" id="charGridNormal">Standard Grid</button>
-            <button type="button" class="seg-btn ${state.charGridLarge ? "active" : ""}" id="charGridLarge">Large View</button>
-          </div>
-        </div>
-      </div>
-
-      ${
-        list.length === 0
-          ? `<div class="empty-state"><h3>No matching characters</h3><p>No character name matches "${escapeHtml(state.searchQuery)}".</p></div>`
-          : `<div class="character-grid ${state.charGridLarge ? "large-view" : ""}" id="characterGrid">
-              ${list
-                .map((char, idx) => {
-                  const num = String(idx + 1).padStart(2, "0");
-                  return `
-                    <article class="character-card" data-idx="${idx}" tabindex="0" role="button" aria-label="View ${escapeHtml(char.name)}">
-                      <div class="character-media">
-                        <img src="${encodeAssetPath(char.path)}" alt="${escapeHtml(char.name)}" loading="lazy" decoding="async" />
-                        <span class="card-hover-pill">Inspect</span>
-                      </div>
-                      <div class="character-info">
-                        <h2 class="character-name">${escapeHtml(char.name)}</h2>
-                        <span class="character-index">#${num}</span>
-                      </div>
-                    </article>`;
-                })
-                .join("")}
-            </div>`
-      }
-    `;
-
-    document.getElementById("charGridNormal")?.addEventListener("click", () => {
-      state.charGridLarge = false;
-      renderCharacters();
-    });
-    document.getElementById("charGridLarge")?.addEventListener("click", () => {
-      state.charGridLarge = true;
-      renderCharacters();
-    });
-
-    const lightboxItems = list.map((c) => ({
-      title: c.name,
-      badge: "Character",
-      fileName: c.fileName,
-      src: encodeAssetPath(c.path)
-    }));
-
-    mainContent.querySelectorAll(".character-card").forEach((card) => {
-      const open = () => openLightbox(lightboxItems, Number(card.dataset.idx));
-      card.addEventListener("click", open);
-      card.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          open();
-        }
+    // Jump bar click + active scroll sync
+    const jumpPills = mainContent.querySelectorAll(".jump-pill[data-jump]");
+    jumpPills.forEach((pill) => {
+      pill.addEventListener("click", () => {
+        const target = document.getElementById(pill.dataset.jump);
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
       });
     });
+
+    const sectionEls = mainContent.querySelectorAll(".concept-section[id]");
+    if ("IntersectionObserver" in window && sectionEls.length > 0) {
+      sectionObserver = new IntersectionObserver(
+        (entries) => {
+          const visible = entries
+            .filter((e) => e.isIntersecting)
+            .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+          if (visible.length > 0) {
+            const activeId = visible[0].target.id;
+            jumpPills.forEach((p) => p.classList.toggle("active", p.dataset.jump === activeId));
+          }
+        },
+        { rootMargin: "-20% 0px -60% 0px", threshold: [0, 0.25, 0.5] }
+      );
+      sectionEls.forEach((sec) => sectionObserver.observe(sec));
+    }
   }
 
   // =========================================================================
-  // Tab 2: Maps
-  // =========================================================================
-  function renderMaps() {
-    const q = state.searchQuery.trim().toLowerCase();
-    const list = q
-      ? data.maps.filter((m) => m.name.toLowerCase().includes(q))
-      : data.maps;
-
-    mainContent.innerHTML = `
-      <div class="section-header">
-        <div>
-          <div class="section-kicker">World Geography • Goa</div>
-          <h1 class="section-title">Game Maps</h1>
-          <p class="section-desc">Explore both regions of the Goa-inspired world. Click any map to open the interactive zoom &amp; pan inspector.</p>
-        </div>
-      </div>
-
-      ${
-        list.length === 0
-          ? `<div class="empty-state"><h3>No matching maps</h3><p>No map matches "${escapeHtml(state.searchQuery)}".</p></div>`
-          : `<div class="maps-grid">
-              ${list
-                .map(
-                  (m, idx) => `
-                  <article class="map-card">
-                    <div class="map-media" data-idx="${idx}" tabindex="0" role="button" aria-label="Explore ${escapeHtml(m.name)}">
-                      <img src="${encodeAssetPath(m.path)}" alt="${escapeHtml(m.name)}" loading="lazy" decoding="async" />
-                    </div>
-                    <div class="map-footer">
-                      <div>
-                        <span class="map-badge">Map ${String(idx + 1).padStart(2, "0")}</span>
-                        <h2 class="map-title">${escapeHtml(m.name)}</h2>
-                        <p class="map-sub">${escapeHtml(m.fileName)}</p>
-                      </div>
-                      <button type="button" class="btn btn-primary map-explore-btn" data-idx="${idx}">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                          <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M11 8v6M8 11h6" stroke-linecap="round"/>
-                        </svg>
-                        Zoom &amp; Explore
-                      </button>
-                    </div>
-                  </article>`
-                )
-                .join("")}
-            </div>`
-      }
-    `;
-
-    const lightboxItems = list.map((m, idx) => ({
-      title: m.name,
-      badge: `Map ${idx + 1}`,
-      fileName: m.fileName,
-      src: encodeAssetPath(m.path)
-    }));
-
-    mainContent.querySelectorAll(".map-media, .map-explore-btn").forEach((el) => {
-      el.addEventListener("click", () => openLightbox(lightboxItems, Number(el.dataset.idx)));
-    });
-  }
-
-  // =========================================================================
-  // Tab 3: Story (Chapter Picker -> Chapter Reader)
+  // Tab 2: Story
   // =========================================================================
   function renderStory() {
     if (!state.selectedChapterId) {
@@ -856,7 +908,144 @@
   }
 
   // =========================================================================
-  // Tab 4: Vehicles
+  // Tab 3: Characters (Vikrant first, Ishita second, no fancy clothes, then all others)
+  // =========================================================================
+  function renderCharacters() {
+    const q = state.searchQuery.trim().toLowerCase();
+    const list = q
+      ? data.characters.filter((c) => c.name.toLowerCase().includes(q))
+      : data.characters;
+
+    mainContent.innerHTML = `
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Cast &amp; Turnaround Sheets</div>
+          <h1 class="section-title">Characters</h1>
+          <p class="section-desc">Lead characters Vikrant and Ishita followed by the full cast. Click any sheet to inspect full resolution with zoom &amp; pan.</p>
+        </div>
+        <div class="section-toolbar">
+          <div class="segmented-control" role="group" aria-label="Grid size">
+            <button type="button" class="seg-btn ${!state.charGridLarge ? "active" : ""}" id="charGridNormal">Standard Grid</button>
+            <button type="button" class="seg-btn ${state.charGridLarge ? "active" : ""}" id="charGridLarge">Large View</button>
+          </div>
+        </div>
+      </div>
+
+      ${
+        list.length === 0
+          ? `<div class="empty-state"><h3>No matching characters</h3><p>No character name matches "${escapeHtml(state.searchQuery)}".</p></div>`
+          : `<div class="character-grid ${state.charGridLarge ? "large-view" : ""}" id="characterGrid">
+              ${list
+                .map((char, idx) => {
+                  const num = String(idx + 1).padStart(2, "0");
+                  return `
+                    <article class="character-card" data-idx="${idx}" tabindex="0" role="button" aria-label="View ${escapeHtml(char.name)}">
+                      <div class="character-media">
+                        <img src="${encodeAssetPath(char.path)}" alt="${escapeHtml(char.name)}" loading="lazy" decoding="async" />
+                        <span class="card-hover-pill">Inspect</span>
+                      </div>
+                      <div class="character-info">
+                        <h2 class="character-name">${escapeHtml(char.name)}</h2>
+                        <span class="character-index">#${num}</span>
+                      </div>
+                    </article>`;
+                })
+                .join("")}
+            </div>`
+      }
+    `;
+
+    document.getElementById("charGridNormal")?.addEventListener("click", () => {
+      state.charGridLarge = false;
+      renderCharacters();
+    });
+    document.getElementById("charGridLarge")?.addEventListener("click", () => {
+      state.charGridLarge = true;
+      renderCharacters();
+    });
+
+    const lightboxItems = list.map((c) => ({
+      title: c.name,
+      badge: "Character",
+      fileName: c.fileName,
+      src: encodeAssetPath(c.path)
+    }));
+
+    mainContent.querySelectorAll(".character-card").forEach((card) => {
+      const open = () => openLightbox(lightboxItems, Number(card.dataset.idx));
+      card.addEventListener("click", open);
+      card.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          open();
+        }
+      });
+    });
+  }
+
+  // =========================================================================
+  // Tab 4: Maps
+  // =========================================================================
+  function renderMaps() {
+    const q = state.searchQuery.trim().toLowerCase();
+    const list = q
+      ? data.maps.filter((m) => m.name.toLowerCase().includes(q))
+      : data.maps;
+
+    mainContent.innerHTML = `
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">World Geography • Goa</div>
+          <h1 class="section-title">Game Maps</h1>
+          <p class="section-desc">Explore both regions of the Goa-inspired world. Click any map to open the interactive zoom &amp; pan inspector.</p>
+        </div>
+      </div>
+
+      ${
+        list.length === 0
+          ? `<div class="empty-state"><h3>No matching maps</h3><p>No map matches "${escapeHtml(state.searchQuery)}".</p></div>`
+          : `<div class="maps-grid">
+              ${list
+                .map(
+                  (m, idx) => `
+                  <article class="map-card">
+                    <div class="map-media" data-idx="${idx}" tabindex="0" role="button" aria-label="Explore ${escapeHtml(m.name)}">
+                      <img src="${encodeAssetPath(m.path)}" alt="${escapeHtml(m.name)}" loading="lazy" decoding="async" />
+                    </div>
+                    <div class="map-footer">
+                      <div>
+                        <span class="map-badge">Map ${String(idx + 1).padStart(2, "0")}</span>
+                        <h2 class="map-title">${escapeHtml(m.name)}</h2>
+                        <p class="map-sub">${escapeHtml(m.fileName)}</p>
+                      </div>
+                      <button type="button" class="btn btn-primary map-explore-btn" data-idx="${idx}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M11 8v6M8 11h6" stroke-linecap="round"/>
+                        </svg>
+                        Zoom &amp; Explore
+                      </button>
+                    </div>
+                  </article>`
+                )
+                .join("")}
+            </div>`
+      }
+    `;
+
+    const lightboxItems = list.map((m, idx) => ({
+      title: m.name,
+      badge: `Map ${idx + 1}`,
+      fileName: m.fileName,
+      src: encodeAssetPath(m.path)
+    }));
+
+    mainContent.querySelectorAll(".map-media, .map-explore-btn").forEach((el) => {
+      el.addEventListener("click", () => openLightbox(lightboxItems, Number(el.dataset.idx)));
+    });
+  }
+
+  // =========================================================================
+  // Tab 5: Vehicles
   // =========================================================================
   function renderVehicles() {
     const q = state.searchQuery.trim().toLowerCase();
@@ -923,10 +1112,17 @@
       storyScrollObserver.disconnect();
       storyScrollObserver = null;
     }
+    if (sectionObserver) {
+      sectionObserver.disconnect();
+      sectionObserver = null;
+    }
     renderTabs();
     switch (state.activeTab) {
-      case "concept":
-        renderConcept();
+      case "gameplay-concept":
+        renderGameplayConcept();
+        break;
+      case "story":
+        renderStory();
         break;
       case "characters":
         renderCharacters();
@@ -934,14 +1130,11 @@
       case "maps":
         renderMaps();
         break;
-      case "story":
-        renderStory();
-        break;
       case "vehicles":
         renderVehicles();
         break;
       default:
-        renderConcept();
+        renderGameplayConcept();
     }
   }
 
