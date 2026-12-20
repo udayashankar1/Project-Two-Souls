@@ -1,15 +1,62 @@
-﻿# Scans project folders and regenerates Website/assets-data.js
-# Double-click Update-Gallery.bat anytime you add new characters, maps, vehicles, or story chapters.
+﻿# Syncs images from parent project folders (Arts, Maps, Story) into ./assets/
+# and regenerates assets-data.js using repo-relative paths for GitHub Pages.
+# Double-click Update-Gallery.bat anytime you add new images or chapters before committing.
 
 $ErrorActionPreference = "Stop"
 
-$websiteDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$rootDir = Split-Path -Parent $websiteDir
+$repoDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$assetsDir = Join-Path $repoDir "assets"
 $imageExtensions = @(".png", ".jpg", ".jpeg", ".webp", ".gif")
+
+# Auto-locate parent source folder (Two Souls Plan) if present
+$parentWebsite = Split-Path -Parent $repoDir
+$sourceRoot = if ($parentWebsite) { Split-Path -Parent $parentWebsite } else { $null }
+
+function Sync-FolderImages {
+    param(
+        [string]$SourceDir,
+        [string]$DestDir
+    )
+    if (-not (Test-Path $SourceDir)) { return 0 }
+    if (-not (Test-Path $DestDir)) {
+        New-Item -ItemType Directory -Path $DestDir -Force | Out-Null
+    }
+    $copied = 0
+    $files = Get-ChildItem -Path $SourceDir -Recurse -File |
+        Where-Object { $imageExtensions -contains $_.Extension.ToLowerInvariant() }
+
+    foreach ($file in $files) {
+        $rel = $file.FullName.Substring($SourceDir.Length).TrimStart('\', '/')
+        $target = Join-Path $DestDir $rel
+        $targetParent = Split-Path -Parent $target
+        if (-not (Test-Path $targetParent)) {
+            New-Item -ItemType Directory -Path $targetParent -Force | Out-Null
+        }
+        $needsCopy = $true
+        if (Test-Path $target) {
+            $existing = Get-Item $target
+            if ($existing.Length -eq $file.Length -and $existing.LastWriteTimeUtc -eq $file.LastWriteTimeUtc) {
+                $needsCopy = $false
+            }
+        }
+        if ($needsCopy) {
+            Copy-Item -Path $file.FullName -Destination $target -Force
+            $copied++
+        }
+    }
+    return $copied
+}
+
+if ($sourceRoot -and (Test-Path (Join-Path $sourceRoot "Arts"))) {
+    Write-Host "Syncing images from $sourceRoot into repo assets/..." -ForegroundColor Cyan
+    $c1 = Sync-FolderImages -SourceDir (Join-Path $sourceRoot "Arts")  -DestDir (Join-Path $assetsDir "Arts")
+    $c2 = Sync-FolderImages -SourceDir (Join-Path $sourceRoot "Maps")  -DestDir (Join-Path $assetsDir "Maps")
+    $c3 = Sync-FolderImages -SourceDir (Join-Path $sourceRoot "Story") -DestDir (Join-Path $assetsDir "Story")
+    Write-Host "  Synced $($c1 + $c2 + $c3) new/updated image(s)."
+}
 
 function Get-NaturalSortKey {
     param([string]$Text)
-    # Pad numbers so "2.png" sorts before "10.png" and "Chapter 2" before "Chapter 10"
     return [regex]::Replace($Text, '\d+', { param($m) $m.Value.PadLeft(10, '0') }).ToLowerInvariant()
 }
 
@@ -45,25 +92,24 @@ function Get-ImageEntries {
 }
 
 # 1. Characters
-$characters = @(Get-ImageEntries -FolderPath (Join-Path $rootDir "Arts\Characters") -RelativePrefix "../Arts/Characters")
+$characters = @(Get-ImageEntries -FolderPath (Join-Path $assetsDir "Arts\Characters") -RelativePrefix "assets/Arts/Characters")
 
 # 2. Maps
-$maps = @(Get-ImageEntries -FolderPath (Join-Path $rootDir "Maps") -RelativePrefix "../Maps")
+$maps = @(Get-ImageEntries -FolderPath (Join-Path $assetsDir "Maps") -RelativePrefix "assets/Maps")
 
 # 3. Vehicles
-$vehicles = @(Get-ImageEntries -FolderPath (Join-Path $rootDir "Arts\Vehicle") -RelativePrefix "../Arts/Vehicle")
+$vehicles = @(Get-ImageEntries -FolderPath (Join-Path $assetsDir "Arts\Vehicle") -RelativePrefix "assets/Arts/Vehicle")
 
-# 4. Story Chapters (auto-detects every subfolder inside Story/)
+# 4. Story Chapters
 $chapters = @()
-$storyDir = Join-Path $rootDir "Story"
+$storyDir = Join-Path $assetsDir "Story"
 if (Test-Path $storyDir) {
     $chapterFolders = Get-ChildItem -Path $storyDir -Directory |
         Sort-Object { Get-NaturalSortKey $_.Name }
 
     foreach ($folder in $chapterFolders) {
-        $pages = @(Get-ImageEntries -FolderPath $folder.FullName -RelativePrefix "../Story/$($folder.Name)")
+        $pages = @(Get-ImageEntries -FolderPath $folder.FullName -RelativePrefix "assets/Story/$($folder.Name)")
         if ($pages.Count -gt 0) {
-            # Pick page 1 (or page 0 if only 1 page) as cover thumbnail since page 0 may be a title card
             $coverPath = if ($pages.Count -gt 1) { $pages[1].path } else { $pages[0].path }
             $chapters += [ordered]@{
                 id        = ($folder.Name.ToLowerInvariant() -replace '[^a-z0-9]+', '-').Trim('-')
@@ -78,7 +124,7 @@ if (Test-Path $storyDir) {
 
 $manifest = [ordered]@{
     projectTitle    = "Two Souls"
-    projectSubtitle = "Two Worlds Echo — Game Production Bible"
+    projectSubtitle = "Two Worlds Echo - Game Plan"
     updatedAt       = (Get-Date -Format "yyyy-MM-dd HH:mm")
     characters      = $characters
     maps            = $maps
@@ -87,16 +133,16 @@ $manifest = [ordered]@{
 }
 
 $json = $manifest | ConvertTo-Json -Depth 6
-$outputPath = Join-Path $websiteDir "assets-data.js"
+$outputPath = Join-Path $repoDir "assets-data.js"
 
 $jsContent = @"
 // Auto-generated by Update-Gallery.ps1 on $($manifest.updatedAt)
-// Run Update-Gallery.bat whenever you add new images or story chapters.
+// Run Update-Gallery.bat whenever you add new images or story chapters before committing.
 window.PROJECT_DATA = $json;
 "@
 
 [System.IO.File]::WriteAllText($outputPath, $jsContent, [System.Text.UTF8Encoding]::new($false))
-Write-Host "Updated assets-data.js successfully!" -ForegroundColor Green
+Write-Host "Updated Project-Two-Souls/assets-data.js successfully!" -ForegroundColor Green
 Write-Host "  Characters : $($characters.Count)"
 Write-Host "  Maps       : $($maps.Count)"
 Write-Host "  Vehicles   : $($vehicles.Count)"
