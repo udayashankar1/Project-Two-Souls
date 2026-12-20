@@ -1,4 +1,4 @@
-﻿# Syncs images from parent project folders (Arts, Maps, Story) into ./assets/
+﻿# Syncs images from parent project folders (Poster, Arts, Maps, Story) into ./assets/
 # and regenerates assets-data.js using repo-relative paths for GitHub Pages.
 # Double-click Update-Gallery.bat anytime you add new images or chapters before committing.
 
@@ -49,10 +49,11 @@ function Sync-FolderImages {
 
 if ($sourceRoot -and (Test-Path (Join-Path $sourceRoot "Arts"))) {
     Write-Host "Syncing images from $sourceRoot into repo assets/..." -ForegroundColor Cyan
-    $c1 = Sync-FolderImages -SourceDir (Join-Path $sourceRoot "Arts")  -DestDir (Join-Path $assetsDir "Arts")
-    $c2 = Sync-FolderImages -SourceDir (Join-Path $sourceRoot "Maps")  -DestDir (Join-Path $assetsDir "Maps")
-    $c3 = Sync-FolderImages -SourceDir (Join-Path $sourceRoot "Story") -DestDir (Join-Path $assetsDir "Story")
-    Write-Host "  Synced $($c1 + $c2 + $c3) new/updated image(s)."
+    $c0 = Sync-FolderImages -SourceDir (Join-Path $sourceRoot "Poster") -DestDir (Join-Path $assetsDir "Poster")
+    $c1 = Sync-FolderImages -SourceDir (Join-Path $sourceRoot "Arts")   -DestDir (Join-Path $assetsDir "Arts")
+    $c2 = Sync-FolderImages -SourceDir (Join-Path $sourceRoot "Maps")   -DestDir (Join-Path $assetsDir "Maps")
+    $c3 = Sync-FolderImages -SourceDir (Join-Path $sourceRoot "Story")  -DestDir (Join-Path $assetsDir "Story")
+    Write-Host "  Synced $($c0 + $c1 + $c2 + $c3) new/updated image(s)."
 }
 
 function Get-NaturalSortKey {
@@ -91,6 +92,9 @@ function Get-ImageEntries {
     return $items
 }
 
+# 0. Concept / Posters
+$posters = @(Get-ImageEntries -FolderPath (Join-Path $assetsDir "Poster") -RelativePrefix "assets/Poster")
+
 # 1. Characters
 $characters = @(Get-ImageEntries -FolderPath (Join-Path $assetsDir "Arts\Characters") -RelativePrefix "assets/Arts/Characters")
 
@@ -123,9 +127,10 @@ if (Test-Path $storyDir) {
 }
 
 $manifest = [ordered]@{
-    projectTitle    = "Two Souls"
-    projectSubtitle = "Two Worlds Echo - Game Plan"
+    projectTitle    = "Echo of Two Worlds"
+    projectSubtitle = "Game Design Document"
     updatedAt       = (Get-Date -Format "yyyy-MM-dd HH:mm")
+    posters         = $posters
     characters      = $characters
     maps            = $maps
     vehicles        = $vehicles
@@ -143,6 +148,7 @@ window.PROJECT_DATA = $json;
 
 [System.IO.File]::WriteAllText($outputPath, $jsContent, [System.Text.UTF8Encoding]::new($false))
 Write-Host "Updated Project-Two-Souls/assets-data.js successfully!" -ForegroundColor Green
+Write-Host "  Posters    : $($posters.Count)"
 Write-Host "  Characters : $($characters.Count)"
 Write-Host "  Maps       : $($maps.Count)"
 Write-Host "  Vehicles   : $($vehicles.Count)"

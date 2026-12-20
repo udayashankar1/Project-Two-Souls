@@ -6,12 +6,12 @@
     document.getElementById("mainContent").innerHTML = `
       <div class="empty-state">
         <h3>Missing Asset Manifest</h3>
-        <p>Run <code>Update-Gallery.bat</code> inside the Website folder to generate <code>assets-data.js</code>.</p>
+        <p>Run <code>Update-Gallery.bat</code> to generate <code>assets-data.js</code>.</p>
       </div>`;
     return;
   }
 
-  // Safely URL-encode every path segment (handles spaces, '&', etc. on both file:// and http://)
+  // Safely URL-encode every path segment (handles spaces, '&', etc. on both file:// and GitHub Pages)
   function encodeAssetPath(rawPath) {
     return rawPath
       .split("/")
@@ -28,17 +28,73 @@
       .replace(/'/g, "&#39;");
   }
 
+  // Helper to resolve an image from data.posters by base name (case-insensitive, e.g. "poster" or "1")
+  function findPoster(nameKey) {
+    const posters = data.posters || [];
+    const target = String(nameKey).toLowerCase();
+    return (
+      posters.find((p) => p.name.toLowerCase() === target) ||
+      posters.find((p) => p.fileName.toLowerCase().startsWith(target + ".")) ||
+      null
+    );
+  }
+
   // =========================================================================
-  // Extensible Tab Registry
-  // Add new tabs here as your game plan grows (e.g. Locations, Gameplay, Audio)
+  // Concept Page Content — Easy to expand with additional sections & images
+  // =========================================================================
+  const CONCEPT_CONTENT = {
+    title: "Echo of Two Worlds",
+    eyebrow: "Game Concept",
+    subEyebrow: "Goa, India",
+    tags: [
+      { label: "Narrative Open-World", style: "accent" },
+      { label: "Crime & Paranormal", style: "spectral" },
+      { label: "Single-Player", style: "" }
+    ],
+    posterImageKey: "poster",
+    premiseKicker: "01 / Concept Overview",
+    premiseText:
+      "Echo of Two Worlds is a narrative-driven, open-world crime and paranormal adventure set in a Goa-inspired region of India. You play Vikrant, an IPS inspector with a corrupt past, who is transferred from Delhi to a coastal district ruled by gangs. When a prison break turns into a manhunt and an explosion takes his wife Ishita, she returns as a ghost that only he can see. Vikrant works the law and the criminals around it, and he and Ishita also step into the world of the dead whenever the haunting of this place reveals itself. Together they uncover what is wrong with this place.",
+    specs: [
+      { label: "Genre", value: "Narrative Open-World Crime & Paranormal Adventure" },
+      { label: "Setting", value: "Goa-Inspired Coastal District, India" },
+      { label: "Protagonist", value: "Vikrant — IPS Inspector" },
+      { label: "Companion", value: "Ishita — Visible Only to Vikrant" },
+      { label: "Two Worlds", value: "The Law & Underworld  /  The World of the Dead" }
+    ],
+    features: [
+      {
+        kicker: "02 / Exploration & Traversal",
+        title: "On Foot & By Police Vehicle",
+        imageKey: "1",
+        caption: "Patrol & Companion Travel",
+        text: "You explore the region on foot and by police vehicle. Ishita travels with you, sitting beside you, in the back seat, or on top of the car."
+      }
+    ]
+  };
+
+  // =========================================================================
+  // Extensible Tab Registry (Concept is the default first page)
   // =========================================================================
   const TABS = [
+    {
+      id: "concept",
+      label: "Concept",
+      count: null,
+      showSearch: false,
+      searchPlaceholder: "",
+      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+        <rect x="3" y="3" width="18" height="18" rx="2"/>
+        <path d="M7 8h10M7 12h10M7 16h6" stroke-linecap="round"/>
+      </svg>`
+    },
     {
       id: "characters",
       label: "Characters",
       count: data.characters.length,
+      showSearch: true,
       searchPlaceholder: "Search characters...",
-      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
         <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
         <circle cx="9" cy="7" r="4"/>
         <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
@@ -48,8 +104,9 @@
       id: "maps",
       label: "Maps",
       count: data.maps.length,
+      showSearch: true,
       searchPlaceholder: "Filter maps...",
-      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
         <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
         <line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/>
       </svg>`
@@ -58,8 +115,9 @@
       id: "story",
       label: "Story",
       count: `${data.chapters.length} Ch`,
+      showSearch: true,
       searchPlaceholder: "Filter chapters or page #...",
-      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
         <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
         <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
       </svg>`
@@ -68,8 +126,9 @@
       id: "vehicles",
       label: "Vehicles",
       count: data.vehicles.length,
+      showSearch: true,
       searchPlaceholder: "Filter vehicles...",
-      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
         <path d="M5 17H3a1 1 0 0 1-1-1v-4l2.4-5.2A2 2 0 0 1 6.2 5.5h11.6a2 2 0 0 1 1.8 1.3L22 12v4a1 1 0 0 1-1 1h-2"/>
         <circle cx="7" cy="17" r="2.2"/><circle cx="17" cy="17" r="2.2"/>
         <line x1="9.2" y1="17" x2="14.8" y2="17"/>
@@ -79,7 +138,7 @@
 
   // Application State
   const state = {
-    activeTab: "characters",
+    activeTab: "concept",
     selectedChapterId: null,
     storyViewMode: "strip", // "strip" | "single" | "grid"
     singlePageIndex: 0,
@@ -90,30 +149,31 @@
   // DOM References
   const tabNav = document.getElementById("tabNav");
   const mainContent = document.getElementById("mainContent");
+  const headerActions = document.getElementById("headerActions");
   const searchInput = document.getElementById("searchInput");
   const searchClear = document.getElementById("searchClear");
   const footerMeta = document.getElementById("footerMeta");
   const backToTop = document.getElementById("backToTop");
 
-  // Header Branding & Footer Info
-  document.getElementById("projectTitle").textContent = (data.projectTitle || "TWO SOULS").toUpperCase();
-  document.getElementById("projectSubtitle").textContent = "Two Worlds Echo • Game Plan";
+  // Branding & Footer Metadata
+  document.getElementById("projectTitle").textContent = (data.projectTitle || "ECHO OF TWO WORLDS").toUpperCase();
+  document.getElementById("projectSubtitle").textContent = data.projectSubtitle || "Game Design Document";
   const totalStoryPages = data.chapters.reduce((sum, ch) => sum + ch.pageCount, 0);
   footerMeta.textContent = `${data.characters.length} Characters • ${data.maps.length} Maps • ${data.chapters.length} Story Chapter (${totalStoryPages} Pages) • ${data.vehicles.length} Vehicle • Updated ${data.updatedAt}`;
 
   // =========================================================================
-  // Hash Routing (#characters, #maps, #story, #story/chapter-1, #vehicles)
+  // Hash Routing (#concept, #characters, #maps, #story, #story/chapter-1, #vehicles)
   // =========================================================================
   function parseHash() {
     const raw = window.location.hash.replace(/^#/, "").trim();
     if (!raw) {
-      state.activeTab = "characters";
+      state.activeTab = "concept";
       state.selectedChapterId = null;
       return;
     }
     const [tabId, subId] = raw.split("/");
     const validTab = TABS.find((t) => t.id === tabId);
-    state.activeTab = validTab ? validTab.id : "characters";
+    state.activeTab = validTab ? validTab.id : "concept";
     if (state.activeTab === "story" && subId) {
       const ch = data.chapters.find((c) => c.id === subId);
       state.selectedChapterId = ch ? ch.id : null;
@@ -150,6 +210,7 @@
   function renderTabs() {
     tabNav.innerHTML = TABS.map((tab) => {
       const isActive = state.activeTab === tab.id;
+      const countHtml = tab.count !== null ? `<span class="tab-count">${escapeHtml(tab.count)}</span>` : "";
       return `
         <button type="button"
           class="tab-btn ${isActive ? "active" : ""}"
@@ -158,7 +219,7 @@
           data-tab="${tab.id}">
           ${tab.icon}
           <span>${escapeHtml(tab.label)}</span>
-          <span class="tab-count">${escapeHtml(tab.count)}</span>
+          ${countHtml}
         </button>`;
     }).join("");
 
@@ -169,7 +230,190 @@
     });
 
     const activeTabObj = TABS.find((t) => t.id === state.activeTab);
-    searchInput.placeholder = activeTabObj ? activeTabObj.searchPlaceholder : "Search...";
+    const showSearch = activeTabObj ? activeTabObj.showSearch : false;
+    headerActions.classList.toggle("hidden-search", !showSearch);
+    if (showSearch) {
+      searchInput.placeholder = activeTabObj.searchPlaceholder || "Search...";
+    }
+  }
+
+  // =========================================================================
+  // Tab 0: Concept (Default First Page)
+  // =========================================================================
+  function renderConcept() {
+    const posterAsset = findPoster(CONCEPT_CONTENT.posterImageKey);
+    const conceptLightboxItems = [];
+
+    if (posterAsset) {
+      conceptLightboxItems.push({
+        title: `${CONCEPT_CONTENT.title} — Key Art Poster`,
+        badge: "Key Art",
+        fileName: posterAsset.fileName,
+        src: encodeAssetPath(posterAsset.path)
+      });
+    }
+
+    const featuresHtml = CONCEPT_CONTENT.features
+      .map((feat, idx) => {
+        const imgAsset = findPoster(feat.imageKey);
+        let lbIdx = -1;
+        if (imgAsset) {
+          lbIdx = conceptLightboxItems.length;
+          conceptLightboxItems.push({
+            title: `${feat.title} — ${feat.caption || feat.kicker}`,
+            badge: "Concept",
+            fileName: imgAsset.fileName,
+            src: encodeAssetPath(imgAsset.path)
+          });
+        }
+        const reverseClass = idx % 2 === 1 ? "reverse" : "";
+        return `
+          <hr class="concept-divider" />
+          <section class="concept-feature ${reverseClass}">
+            ${
+              imgAsset
+                ? `<div class="concept-feature-media" data-lb-idx="${lbIdx}" tabindex="0" role="button" aria-label="Inspect ${escapeHtml(feat.title)} artwork">
+                    <img src="${encodeAssetPath(imgAsset.path)}" alt="${escapeHtml(feat.title)}" loading="lazy" decoding="async" />
+                    <span class="poster-zoom-hint">Inspect Artwork ↗</span>
+                  </div>`
+                : ""
+            }
+            <div class="concept-feature-copy">
+              <div class="concept-block-kicker">${escapeHtml(feat.kicker)}</div>
+              <h2 class="concept-feature-title">${escapeHtml(feat.title)}</h2>
+              <p class="concept-feature-text">${escapeHtml(feat.text)}</p>
+            </div>
+          </section>
+        `;
+      })
+      .join("");
+
+    mainContent.innerHTML = `
+      <div class="concept-page">
+        <section class="concept-hero">
+          <div class="concept-hero-header">
+            <div>
+              <div class="concept-eyebrow">
+                <span>${escapeHtml(CONCEPT_CONTENT.eyebrow)}</span>
+                <span class="concept-eyebrow-sep"></span>
+                <span>${escapeHtml(CONCEPT_CONTENT.subEyebrow)}</span>
+              </div>
+              <h1 class="concept-main-title">${escapeHtml(CONCEPT_CONTENT.title)}</h1>
+            </div>
+            <div class="concept-hero-meta">
+              ${CONCEPT_CONTENT.tags
+                .map((t) => `<span class="meta-chip ${escapeHtml(t.style)}">${escapeHtml(t.label)}</span>`)
+                .join("")}
+            </div>
+          </div>
+
+          ${
+            posterAsset
+              ? `<div class="concept-poster-frame" data-lb-idx="0" tabindex="0" role="button" aria-label="Inspect Key Art Poster">
+                  <img src="${encodeAssetPath(posterAsset.path)}" alt="${escapeHtml(CONCEPT_CONTENT.title)} Poster" decoding="async" />
+                  <span class="poster-zoom-hint">Inspect Poster ↗</span>
+                </div>`
+              : ""
+          }
+
+          <div class="concept-overview-grid">
+            <div>
+              <div class="concept-block-kicker">${escapeHtml(CONCEPT_CONTENT.premiseKicker)}</div>
+              <p class="concept-lead">${escapeHtml(CONCEPT_CONTENT.premiseText)}</p>
+            </div>
+
+            <aside class="concept-spec-card" aria-label="Project Summary">
+              <h2 class="spec-card-title">At a Glance</h2>
+              <ul class="spec-list">
+                ${CONCEPT_CONTENT.specs
+                  .map(
+                    (s) => `
+                  <li class="spec-row">
+                    <span class="spec-label">${escapeHtml(s.label)}</span>
+                    <span class="spec-value">${escapeHtml(s.value)}</span>
+                  </li>`
+                  )
+                  .join("")}
+              </ul>
+            </aside>
+          </div>
+        </section>
+
+        ${featuresHtml}
+
+        <hr class="concept-divider" />
+
+        <section class="archive-strip" aria-label="Design Archive Sections">
+          <div class="archive-strip-header">
+            <h2 class="archive-strip-title">Explore the Production Archive</h2>
+          </div>
+          <div class="archive-cards">
+            <button type="button" class="archive-card" data-nav="characters">
+              <div class="archive-card-top">
+                ${TABS[1].icon}
+                <span class="archive-card-count">${data.characters.length} Sheets</span>
+              </div>
+              <div>
+                <h3 class="archive-card-name">Characters</h3>
+                <p class="archive-card-sub">Full turnaround references &amp; cast lineup</p>
+              </div>
+            </button>
+
+            <button type="button" class="archive-card" data-nav="maps">
+              <div class="archive-card-top">
+                ${TABS[2].icon}
+                <span class="archive-card-count">${data.maps.length} Regions</span>
+              </div>
+              <div>
+                <h3 class="archive-card-name">Maps</h3>
+                <p class="archive-card-sub">Coastal landmarks, interiors &amp; wilderness</p>
+              </div>
+            </button>
+
+            <button type="button" class="archive-card" data-nav="story">
+              <div class="archive-card-top">
+                ${TABS[3].icon}
+                <span class="archive-card-count">${data.chapters.length} Chapter • ${totalStoryPages} Pages</span>
+              </div>
+              <div>
+                <h3 class="archive-card-name">Story</h3>
+                <p class="archive-card-sub">Illustrated storyboards by chapter</p>
+              </div>
+            </button>
+
+            <button type="button" class="archive-card" data-nav="vehicles">
+              <div class="archive-card-top">
+                ${TABS[4].icon}
+                <span class="archive-card-count">${data.vehicles.length} Concept</span>
+              </div>
+              <div>
+                <h3 class="archive-card-name">Vehicles</h3>
+                <p class="archive-card-sub">Goa Police patrol vehicle blueprints</p>
+              </div>
+            </button>
+          </div>
+        </section>
+      </div>
+    `;
+
+    // Lightbox click bindings for Poster & Feature artwork
+    mainContent.querySelectorAll("[data-lb-idx]").forEach((el) => {
+      const idx = Number(el.dataset.lbIdx);
+      if (idx < 0) return;
+      const open = () => openLightbox(conceptLightboxItems, idx);
+      el.addEventListener("click", open);
+      el.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          open();
+        }
+      });
+    });
+
+    // Quick archive navigation cards
+    mainContent.querySelectorAll(".archive-card[data-nav]").forEach((card) => {
+      card.addEventListener("click", () => navigateTo(card.dataset.nav));
+    });
   }
 
   // =========================================================================
@@ -186,7 +430,7 @@
         <div>
           <div class="section-kicker">Cast &amp; Turnaround Sheets</div>
           <h1 class="section-title">Characters</h1>
-          <p class="section-desc">All character designs from your <code>Arts/Characters</code> folder. Click any portrait to inspect full resolution with zoom &amp; pan.</p>
+          <p class="section-desc">Character design sheets from <code>Arts/Characters</code>. Click any sheet to inspect full resolution with zoom &amp; pan.</p>
         </div>
         <div class="section-toolbar">
           <div class="segmented-control" role="group" aria-label="Grid size">
@@ -262,7 +506,7 @@
         <div>
           <div class="section-kicker">World Geography • Goa</div>
           <h1 class="section-title">Game Maps</h1>
-          <p class="section-desc">Explore both regions of the Goa game world. Click any map to launch the interactive zoom &amp; pan inspector.</p>
+          <p class="section-desc">Explore both regions of the Goa-inspired world. Click any map to open the interactive zoom &amp; pan inspector.</p>
         </div>
       </div>
 
@@ -271,7 +515,8 @@
           ? `<div class="empty-state"><h3>No matching maps</h3><p>No map matches "${escapeHtml(state.searchQuery)}".</p></div>`
           : `<div class="maps-grid">
               ${list
-                .map((m, idx) => `
+                .map(
+                  (m, idx) => `
                   <article class="map-card">
                     <div class="map-media" data-idx="${idx}" tabindex="0" role="button" aria-label="Explore ${escapeHtml(m.name)}">
                       <img src="${encodeAssetPath(m.path)}" alt="${escapeHtml(m.name)}" loading="lazy" decoding="async" />
@@ -289,7 +534,8 @@
                         Zoom &amp; Explore
                       </button>
                     </div>
-                  </article>`)
+                  </article>`
+                )
                 .join("")}
             </div>`
       }
@@ -349,12 +595,12 @@
               <span class="chapter-cover-badge">${ch.pageCount} Pages</span>
             </div>
             <div class="chapter-body">
-              <span class="chapter-kicker">Arc ${String(idx + 1).padStart(2, "0")} • Two Worlds Echo</span>
+              <span class="chapter-kicker">Arc ${String(idx + 1).padStart(2, "0")} • Echo of Two Worlds</span>
               <h2 class="chapter-title">${escapeHtml(ch.title)}</h2>
-              <p class="chapter-meta">Pages 00 – ${String(ch.pageCount - 1).padStart(2, "0")} • Read in Scroll Strip, Page Flip, or Grid mode.</p>
+              <p class="chapter-meta">Pages 00 – ${String(ch.pageCount - 1).padStart(2, "0")} • Scroll Strip, Page Flip, or Grid view.</p>
               <span class="chapter-cta">
                 Open ${escapeHtml(ch.title)}
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M5 12h14M13 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
               </span>
@@ -369,7 +615,7 @@
             <path d="M12 8v8M8 12h8" stroke-linecap="round"/>
           </svg>
           <h3>More Chapters Ready</h3>
-          <p>Add a new folder like <code>Story/Chapter 2</code> and double-click <code>Update-Gallery.bat</code> — it will appear here automatically.</p>
+          <p>Add a new folder like <code>Story/Chapter 2</code> and run <code>Update-Gallery.bat</code> to include it here.</p>
         </div>
       </div>
     `;
@@ -405,7 +651,7 @@
       <div class="reader-toolbar">
         <div class="reader-left">
           <button type="button" class="btn" id="backToChaptersBtn">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M19 12H5M12 19l-7-7 7-7" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
             All Chapters
@@ -447,9 +693,7 @@
                 <article class="story-page-card" id="story-page-${realIdx}">
                   <div class="story-page-header">
                     <span class="story-page-num">Page ${escapeHtml(String(p.name).padStart(2, "0"))} / ${String(chapter.pageCount - 1).padStart(2, "0")}</span>
-                    <button type="button" class="story-page-expand" data-idx="${realIdx}">
-                      Fullscreen ↗
-                    </button>
+                    <button type="button" class="story-page-expand" data-idx="${realIdx}">Fullscreen ↗</button>
                   </div>
                   <div class="story-page-img-wrap" data-idx="${realIdx}">
                     <img src="${encodeAssetPath(p.path)}" alt="${escapeHtml(chapter.title)} Page ${escapeHtml(p.name)}" loading="${realIdx < 3 ? "eager" : "lazy"}" decoding="async" />
@@ -516,7 +760,6 @@
 
     mainContent.innerHTML = toolbarHtml + bodyHtml;
 
-    // Toolbar interactions
     document.getElementById("backToChaptersBtn").addEventListener("click", () => {
       navigateTo("story");
     });
@@ -541,7 +784,6 @@
       }
     });
 
-    // Mode-specific event listeners
     if (storyScrollObserver) {
       storyScrollObserver.disconnect();
       storyScrollObserver = null;
@@ -625,9 +867,9 @@
     mainContent.innerHTML = `
       <div class="section-header">
         <div>
-          <div class="section-kicker">Concept Garage • Arts/Vehicle</div>
+          <div class="section-kicker">Vehicle Concepts • Arts/Vehicle</div>
           <h1 class="section-title">Vehicles</h1>
-          <p class="section-desc">Vehicle concepts and turnarounds for the Goa setting. Click to inspect details at full scale.</p>
+          <p class="section-desc">Vehicle concepts and turnaround sheets for the Goa district. Click to inspect details at full scale.</p>
         </div>
       </div>
 
@@ -671,9 +913,9 @@
     });
   }
 
-  // =========================================================================
   let storyScrollObserver = null;
 
+  // =========================================================================
   // Render Dispatcher
   // =========================================================================
   function renderAll() {
@@ -683,6 +925,9 @@
     }
     renderTabs();
     switch (state.activeTab) {
+      case "concept":
+        renderConcept();
+        break;
       case "characters":
         renderCharacters();
         break;
@@ -696,7 +941,7 @@
         renderVehicles();
         break;
       default:
-        renderCharacters();
+        renderConcept();
     }
   }
 
@@ -819,7 +1064,6 @@
   document.getElementById("zoomOutBtn").addEventListener("click", () => setZoom(lb.scale - 0.4));
   document.getElementById("zoomResetBtn").addEventListener("click", resetZoom);
 
-  // Wheel zoom
   lightboxCanvas.addEventListener(
     "wheel",
     (e) => {
@@ -831,16 +1075,11 @@
     { passive: false }
   );
 
-  // Double-click toggle zoom
   lightboxCanvas.addEventListener("dblclick", () => {
-    if (lb.scale > 1.05) {
-      resetZoom();
-    } else {
-      setZoom(2.2);
-    }
+    if (lb.scale > 1.05) resetZoom();
+    else setZoom(2.2);
   });
 
-  // Drag to pan when zoomed
   lightboxCanvas.addEventListener("pointerdown", (e) => {
     if (lb.scale <= 1.01) return;
     lb.dragging = true;
@@ -864,7 +1103,6 @@
   lightboxCanvas.addEventListener("pointerup", endDrag);
   lightboxCanvas.addEventListener("pointercancel", endDrag);
 
-  // Keyboard shortcuts (Lightbox + Single-Page Story Reader)
   document.addEventListener("keydown", (e) => {
     if (document.activeElement === searchInput) return;
 
