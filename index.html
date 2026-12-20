@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Two Souls — Game Plan Archive</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="grain-overlay" aria-hidden="true"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="#characters" class="brand" id="brandHome" aria-label="Two Souls Home">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none">
+            <polygon points="18,2 33,10.5 33,25.5 18,34 3,25.5 3,10.5" stroke="currentColor" stroke-width="1.8" fill="rgba(226,184,107,0.08)" />
+            <path d="M12 24L18 10L24 24M14.2 19.5H21.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title" id="projectTitle">TWO SOULS</span>
+          <span class="brand-subtitle" id="projectSubtitle">Two Worlds Echo • Game Plan</span>
+        </div>
+      </a>
+
+      <nav class="tab-nav" id="tabNav" role="tablist" aria-label="Game Plan Sections">
+        <!-- Populated dynamically by app.js -->
+      </nav>
+
+      <div class="header-actions">
+        <div class="search-wrap" id="searchWrap">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20L16.65 16.65" stroke-linecap="round" />
+          </svg>
+          <input type="search" id="searchInput" class="search-input" placeholder="Search characters..." autocomplete="off" />
+          <button type="button" id="searchClear" class="search-clear" aria-label="Clear search" hidden>&times;</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="main-content" id="mainContent">
+    <!-- Rendered dynamically per active tab -->
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Two Souls • Game Concept &amp; Production Hub</span>
+      <span class="footer-meta" id="footerMeta"></span>
+    </div>
+  </footer>
+
+  <!-- Scroll to top button -->
+  <button type="button" class="back-to-top" id="backToTop" aria-label="Back to top" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+      <path d="M12 19V5M5 12l7-7 7 7" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+  </button>
+
+  <!-- Universal Full-Screen Lightbox / Interactive Zoom Inspector -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="lightbox-backdrop" id="lightboxBackdrop"></div>
+
+    <div class="lightbox-topbar">
+      <div class="lightbox-title-group">
+        <span class="lightbox-badge" id="lightboxBadge">CHARACTER</span>
+        <h2 class="lightbox-title" id="lightboxTitle">Title</h2>
+        <span class="lightbox-counter" id="lightboxCounter">1 / 12</span>
+      </div>
+
+      <div class="lightbox-controls">
+        <div class="zoom-controls">
+          <button type="button" class="icon-btn" id="zoomOutBtn" title="Zoom out (-)" aria-label="Zoom out">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M8 11h6" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <span class="zoom-level" id="zoomLevel">100%</span>
+          <button type="button" class="icon-btn" id="zoomInBtn" title="Zoom in (+)" aria-label="Zoom in">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M11 8v6M8 11h6" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <button type="button" class="icon-btn text-pill" id="zoomResetBtn" title="Reset zoom (0)">Reset</button>
+        </div>
+
+        <button type="button" class="icon-btn close-btn" id="lightboxClose" title="Close (Esc)" aria-label="Close viewer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="lightbox-stage" id="lightboxStage">
+      <button type="button" class="nav-arrow nav-prev" id="lightboxPrev" aria-label="Previous image">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+          <path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+
+      <div class="lightbox-canvas" id="lightboxCanvas">
+        <img id="lightboxImg" src="" alt="" draggable="false" />
+      </div>
+
+      <button type="button" class="nav-arrow nav-next" id="lightboxNext" aria-label="Next image">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+          <path d="M9 18l6-6-6-6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="lightbox-bottombar">
+      <span class="lightbox-hint">Scroll to zoom • Drag when zoomed to pan • Use ← → keys to navigate • Esc to close</span>
+      <span class="lightbox-filename" id="lightboxFilename"></span>
+    </div>
+  </div>
+
+  <script src="assets-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
