@@ -1,8 +1,10 @@
 ﻿# Syncs images from parent project folders (Poster, Arts, Maps, Story) into ./assets/
-# and regenerates assets-data.js using repo-relative paths for GitHub Pages.
+# as crisp web-optimized JPEGs (keeping your original lossless PNGs untouched),
+# then regenerates assets-data.js for fast, reliable GitHub Pages deployments.
 # Double-click Update-Gallery.bat anytime you add new images or chapters before committing.
 
 $ErrorActionPreference = "Stop"
+Add-Type -AssemblyName System.Drawing
 
 $repoDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $assetsDir = Join-Path $repoDir "assets"
@@ -22,54 +24,127 @@ $characterPriority = @{
 $parentWebsite = Split-Path -Parent $repoDir
 $sourceRoot = if ($parentWebsite) { Split-Path -Parent $parentWebsite } else { $null }
 
-function Sync-FolderImages {
+$jpegCodec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() |
+    Where-Object { $_.MimeType -eq "image/jpeg" } |
+    Select-Object -First 1
+
+function Save-WebOptimizedImage {
+    param(
+        [string]$SourcePath,
+        [string]$DestPath,
+        [int]$MaxDimension = 1920,
+        [long]$JpegQuality = 88
+    )
+    $srcImg = [System.Drawing.Image]::FromFile($SourcePath)
+    try {
+        $w = $srcImg.Width
+        $h = $srcImg.Height
+        $scale = 1.0
+        if ($w -gt $MaxDimension -or $h -gt $MaxDimension) {
+            $scale = [Math]::Min($MaxDimension / [double]$w, $MaxDimension / [double]$h)
+        }
+        $newW = [Math]::Max(1, [int][Math]::Round($w * $scale))
+        $newH = [Math]::Max(1, [int][Math]::Round($h * $scale))
+
+        $bmp = New-Object System.Drawing.Bitmap($newW, $newH)
+        try {
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            try {
+                $g.Clear([System.Drawing.Color]::FromArgb(12, 9, 7))
+                $g.CompositingQuality = [System.Drawing.Drawing2D.CompositingQuality]::HighQuality
+                $g.InterpolationMode  = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+                $g.SmoothingMode      = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
+                $g.PixelOffsetMode    = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+                $g.DrawImage($srcImg, 0, 0, $newW, $newH)
+            } finally {
+                $g.Dispose()
+            }
+
+            $encParams = New-Object System.Drawing.Imaging.EncoderParameters(1)
+            $encParams.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter(
+                [System.Drawing.Imaging.Encoder]::Quality,
+                $JpegQuality
+            )
+            $bmp.Save($DestPath, $jpegCodec, $encParams)
+            $encParams.Dispose()
+        } finally {
+            $bmp.Dispose()
+        }
+    } finally {
+        $srcImg.Dispose()
+    }
+    # Match timestamp so unchanged images are skipped on future runs
+    $srcTime = (Get-Item $SourcePath).LastWriteTimeUtc
+    (Get-Item $DestPath).LastWriteTimeUtc = $srcTime
+}
+
+function Sync-FolderOptimized {
     param(
         [string]$SourceDir,
-        [string]$DestDir
+        [string]$DestDir,
+        [int]$MaxDimension = 1920,
+        [long]$JpegQuality = 88,
+        [string[]]$ExcludeBaseNames = @()
     )
     if (-not (Test-Path $SourceDir)) { return 0 }
     if (-not (Test-Path $DestDir)) {
         New-Item -ItemType Directory -Path $DestDir -Force | Out-Null
     }
-    $copied = 0
+    $processed = 0
+    $expectedTargets = @{}
+
     $files = Get-ChildItem -Path $SourceDir -Recurse -File |
         Where-Object { $imageExtensions -contains $_.Extension.ToLowerInvariant() }
 
     foreach ($file in $files) {
-        $rel = $file.FullName.Substring($SourceDir.Length).TrimStart('\', '/')
-        $target = Join-Path $DestDir $rel
-        $targetParent = Split-Path -Parent $target
-        if (-not (Test-Path $targetParent)) {
-            New-Item -ItemType Directory -Path $targetParent -Force | Out-Null
+        $baseLower = [System.IO.Path]::GetFileNameWithoutExtension($file.Name).ToLowerInvariant()
+        if ($ExcludeBaseNames -contains $baseLower) {
+            continue
         }
-        $needsCopy = $true
+
+        $relDir = $file.DirectoryName.Substring($SourceDir.Length).TrimStart('\', '/')
+        $targetDir = if ($relDir) { Join-Path $DestDir $relDir } else { $DestDir }
+        if (-not (Test-Path $targetDir)) {
+            New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
+        }
+
+        $outName = "$([System.IO.Path]::GetFileNameWithoutExtension($file.Name)).jpg"
+        $target = Join-Path $targetDir $outName
+        $expectedTargets[$target.ToLowerInvariant()] = $true
+
+        $needsBuild = $true
         if (Test-Path $target) {
             $existing = Get-Item $target
-            if ($existing.Length -eq $file.Length -and $existing.LastWriteTimeUtc -eq $file.LastWriteTimeUtc) {
-                $needsCopy = $false
+            if ($existing.LastWriteTimeUtc -eq $file.LastWriteTimeUtc -and $existing.Length -gt 0) {
+                $needsBuild = $false
             }
         }
-        if ($needsCopy) {
-            Copy-Item -Path $file.FullName -Destination $target -Force
-            $copied++
+        if ($needsBuild) {
+            Save-WebOptimizedImage -SourcePath $file.FullName -DestPath $target -MaxDimension $MaxDimension -JpegQuality $JpegQuality
+            $processed++
         }
     }
-    return $copied
+
+    # Remove stale/old PNG or removed image copies inside this repo destination folder
+    Get-ChildItem -Path $DestDir -Recurse -File |
+        Where-Object { $imageExtensions -contains $_.Extension.ToLowerInvariant() } |
+        ForEach-Object {
+            if (-not $expectedTargets.ContainsKey($_.FullName.ToLowerInvariant())) {
+                Remove-Item -Path $_.FullName -Force
+            }
+        }
+
+    return $processed
 }
 
 if ($sourceRoot -and (Test-Path (Join-Path $sourceRoot "Arts"))) {
-    Write-Host "Syncing images from $sourceRoot into repo assets/..." -ForegroundColor Cyan
-    $c0 = Sync-FolderImages -SourceDir (Join-Path $sourceRoot "Poster") -DestDir (Join-Path $assetsDir "Poster")
-    $c1 = Sync-FolderImages -SourceDir (Join-Path $sourceRoot "Arts")   -DestDir (Join-Path $assetsDir "Arts")
-    $c2 = Sync-FolderImages -SourceDir (Join-Path $sourceRoot "Maps")   -DestDir (Join-Path $assetsDir "Maps")
-    $c3 = Sync-FolderImages -SourceDir (Join-Path $sourceRoot "Story")  -DestDir (Join-Path $assetsDir "Story")
-    Write-Host "  Synced $($c0 + $c1 + $c2 + $c3) new/updated image(s)."
-}
-
-# Remove excluded character copy from repo assets so it is not uploaded needlessly
-$excludedCopy = Join-Path $assetsDir "Arts\Characters\Ishita with fancy cloths.png"
-if (Test-Path $excludedCopy) {
-    Remove-Item -Path $excludedCopy -Force
+    Write-Host "Optimizing & syncing web images from $sourceRoot into repo assets/..." -ForegroundColor Cyan
+    $c0 = Sync-FolderOptimized -SourceDir (Join-Path $sourceRoot "Poster")          -DestDir (Join-Path $assetsDir "Poster")          -MaxDimension 1920 -JpegQuality 88
+    $c1 = Sync-FolderOptimized -SourceDir (Join-Path $sourceRoot "Arts\Characters") -DestDir (Join-Path $assetsDir "Arts\Characters") -MaxDimension 1500 -JpegQuality 88 -ExcludeBaseNames $excludedCharacters
+    $c2 = Sync-FolderOptimized -SourceDir (Join-Path $sourceRoot "Arts\Vehicle")    -DestDir (Join-Path $assetsDir "Arts\Vehicle")    -MaxDimension 1920 -JpegQuality 90
+    $c3 = Sync-FolderOptimized -SourceDir (Join-Path $sourceRoot "Maps")            -DestDir (Join-Path $assetsDir "Maps")            -MaxDimension 1920 -JpegQuality 90
+    $c4 = Sync-FolderOptimized -SourceDir (Join-Path $sourceRoot "Story")           -DestDir (Join-Path $assetsDir "Story")           -MaxDimension 1600 -JpegQuality 86
+    Write-Host "  Optimized $($c0 + $c1 + $c2 + $c3 + $c4) image(s)."
 }
 
 function Get-NaturalSortKey {
@@ -175,9 +250,12 @@ window.PROJECT_DATA = $json;
 "@
 
 [System.IO.File]::WriteAllText($outputPath, $jsContent, [System.Text.UTF8Encoding]::new($false))
+
+$totalMB = [math]::Round(((Get-ChildItem -Path $assetsDir -Recurse -File | Measure-Object -Property Length -Sum).Sum / 1MB), 2)
 Write-Host "Updated Project-Two-Souls/assets-data.js successfully!" -ForegroundColor Green
 Write-Host "  Posters    : $($posters.Count)"
 Write-Host "  Characters : $($characters.Count)"
 Write-Host "  Maps       : $($maps.Count)"
 Write-Host "  Vehicles   : $($vehicles.Count)"
 Write-Host "  Chapters   : $($chapters.Count)"
+Write-Host "  Total web assets size: $totalMB MB" -ForegroundColor Yellow
