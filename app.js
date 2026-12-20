@@ -143,8 +143,8 @@
   const footerMeta = document.getElementById("footerMeta");
   const backToTop = document.getElementById("backToTop");
 
-  // Branding & Footer Info
-  document.getElementById("projectTitle").textContent = (data.projectTitle || "PROJECT 2 SOULS").toUpperCase();
+  // Branding & Footer Info (Santa Monica Studio Bold + Light wordmark)
+  document.getElementById("projectTitle").innerHTML = `<strong>Project 2</strong> <span>Souls</span>`;
   document.getElementById("projectSubtitle").textContent = data.projectSubtitle || "Echo of Two Worlds";
   const totalStoryPages = data.chapters.reduce((sum, ch) => sum + ch.pageCount, 0);
   footerMeta.textContent = `${data.characters.length} Characters • ${data.maps.length} Maps • ${data.chapters.length} Story Chapter (${totalStoryPages} Pages) • ${data.vehicles.length} Vehicle • Updated ${data.updatedAt}`;
@@ -259,6 +259,7 @@
     }
 
     const poster = registerArt("poster", "Echo of Two Worlds — Key Art Poster", "Key Art");
+    const emblem = registerArt("logo",   "Project 2 Souls — Official Emblem Artwork", "Logo");
     const img2   = registerArt("2",  "The Core Idea — Living & Dead Worlds", "Core Idea");
     const img3   = registerArt("3",  "The Goa-Inspired Region — Landmarks", "World");
     const img4   = registerArt("4",  "The Goa-Inspired Region — Interiors & Coast", "World");
@@ -288,11 +289,13 @@
       { id: "sec-secrets", label: "Secrets" }
     ];
 
+    const dividerHtml = `<hr class="section-divider" />`;
+
     mainContent.innerHTML = `
       <div class="concept-page">
-        <!-- Quick Jump Menu -->
+        <!-- Interactive Section Jump Strip -->
         <nav class="section-jump-bar" aria-label="Concept Sections">
-          <span class="jump-label">Jump To</span>
+          <span class="jump-label">Sections</span>
           ${jumpSections
             .map(
               (s, i) =>
@@ -301,67 +304,77 @@
             .join("")}
         </nav>
 
-        <!-- 01 / Hero & Overview -->
-        <section class="concept-hero concept-section" id="sec-overview">
-          <div class="concept-hero-header">
-            <div>
-              <div class="concept-eyebrow">
-                <span>Project 2 Souls</span>
-                <span class="concept-eyebrow-sep"></span>
-                <span>Game Concept &amp; Gameplay</span>
-              </div>
-              <h1 class="concept-main-title">Echo of Two Worlds</h1>
+        <!-- 01 / Studio Hero & Overview -->
+        <section class="studio-hero concept-section" id="sec-overview">
+          <div class="studio-hero-top">
+            <div class="hero-brand-lockup">
+              <span class="hero-kicker">Project 2 Souls — Gameplay &amp; Concept</span>
+              <h1 class="hero-display-title"><strong>Echo of Two</strong> <span>Worlds</span></h1>
             </div>
-            <div class="concept-hero-meta">
-              <span class="meta-chip accent">Open-World Crime &amp; Paranormal</span>
-              <span class="meta-chip">Goa-Inspired India</span>
-              <span class="meta-chip">Narrative Single-Player</span>
+            <div class="hero-tags">
+              <span class="studio-chip highlight">Crime &amp; Paranormal</span>
+              <span class="studio-chip">Open-World Goa</span>
+              <span class="studio-chip">Narrative Single-Player</span>
             </div>
           </div>
 
           ${artHtml(poster, "ratio-16x9", "Inspect Poster")}
 
           <div class="concept-overview-grid">
-            <div>
-              <div class="concept-block-kicker">01 / Overview</div>
+            <div class="overview-panel">
+              <div class="studio-heading" style="margin-bottom: 20px;">
+                <div class="concept-block-kicker">01 — Overview</div>
+                <h2 class="editorial-title">Premise &amp; <span>Vision</span></h2>
+              </div>
               <p class="concept-lead">Echo of Two Worlds is a narrative-driven, open-world crime and paranormal adventure set in a Goa-inspired region of India. You play Vikrant, an IPS inspector with a corrupt past, who is transferred from Delhi to a coastal district ruled by gangs. When a prison break turns into a manhunt and an explosion takes his wife Ishita, she returns as a ghost that only he can see. Vikrant works the law and the criminals around it, and he and Ishita also step into the world of the dead whenever the haunting of this place reveals itself. Together they uncover what is wrong with this place.</p>
             </div>
 
-            <aside class="concept-spec-card" aria-label="Project Summary">
-              <h2 class="spec-card-title">At a Glance</h2>
-              <ul class="spec-list">
-                <li class="spec-row">
-                  <span class="spec-label">Project</span>
-                  <span class="spec-value">Project 2 Souls — Echo of Two Worlds</span>
-                </li>
-                <li class="spec-row">
-                  <span class="spec-label">Genre</span>
-                  <span class="spec-value">Narrative Open-World Crime &amp; Paranormal Adventure</span>
-                </li>
-                <li class="spec-row">
-                  <span class="spec-label">Setting</span>
-                  <span class="spec-value">Goa-Inspired Coastal Region, India</span>
-                </li>
-                <li class="spec-row">
-                  <span class="spec-label">Protagonist</span>
-                  <span class="spec-value">Vikrant — IPS Inspector</span>
-                </li>
-                <li class="spec-row">
-                  <span class="spec-label">Companion</span>
-                  <span class="spec-value">Ishita — Visible Only to Vikrant</span>
-                </li>
-              </ul>
+            <aside class="emblem-dossier" aria-label="Project Emblem and Summary">
+              ${
+                emblem
+                  ? `<div class="emblem-showcase" data-lb-idx="${emblem.idx}" tabindex="0" role="button" aria-label="Inspect Project 2 Souls Logo">
+                      <img src="${encodeAssetPath(emblem.asset.path)}" alt="Project 2 Souls Official Emblem" decoding="async" />
+                      <div class="emblem-caption">
+                        <span><strong>Project 2</strong> Souls Logo</span>
+                        <span>Inspect ↗</span>
+                      </div>
+                    </div>`
+                  : ""
+              }
+              <div class="spec-body">
+                <h2 class="spec-card-title">At a Glance</h2>
+                <ul class="spec-list">
+                  <li class="spec-row">
+                    <span class="spec-label">Project</span>
+                    <span class="spec-value">Project 2 Souls — Echo of Two Worlds</span>
+                  </li>
+                  <li class="spec-row">
+                    <span class="spec-label">Genre</span>
+                    <span class="spec-value">Narrative Open-World Crime &amp; Paranormal</span>
+                  </li>
+                  <li class="spec-row">
+                    <span class="spec-label">Setting</span>
+                    <span class="spec-value">Goa-Inspired Coastal Region, India</span>
+                  </li>
+                  <li class="spec-row">
+                    <span class="spec-label">Protagonist &amp; Companion</span>
+                    <span class="spec-value">Inspector Vikrant &amp; Ishita</span>
+                  </li>
+                </ul>
+              </div>
             </aside>
           </div>
         </section>
 
-        <hr class="concept-divider" />
+        ${dividerHtml}
 
         <!-- 02 / The Core Idea (Image 2) -->
         <section class="editorial-split concept-section" id="sec-core-idea">
           <div class="editorial-copy">
-            <div class="concept-block-kicker">02 / Concept Pillar</div>
-            <h2 class="editorial-title">The Core Idea</h2>
+            <div class="studio-heading">
+              <div class="concept-block-kicker">02 — Concept Pillar</div>
+              <h2 class="editorial-title">The Core <span>Idea</span></h2>
+            </div>
             <ul class="editorial-bullets">
               <li><strong>The living world:</strong> gangs, drug cartels, checkpoints, crime scenes, and the moral grey of a cop who can be paid to look away.</li>
               <li><strong>The dead world:</strong> wandering spirits with unfinished wishes, haunted places, and corrupted ghosts.</li>
@@ -370,13 +383,15 @@
           ${artHtml(img2, "ratio-4x3", "Inspect")}
         </section>
 
-        <hr class="concept-divider" />
+        ${dividerHtml}
 
         <!-- 03 / The World (Images 3 & 4) -->
         <section class="editorial-stack concept-section" id="sec-world">
           <div class="editorial-copy wide">
-            <div class="concept-block-kicker">03 / Setting &amp; Environments</div>
-            <h2 class="editorial-title">A Continuous Goa-Inspired Open World</h2>
+            <div class="studio-heading">
+              <div class="concept-block-kicker">03 — Setting &amp; Environments</div>
+              <h2 class="editorial-title">Goa-Inspired <span>Open World</span></h2>
+            </div>
             <p class="editorial-text">The game takes place across a large, Goa-inspired region that you explore on foot and by police vehicle, with Ishita as your companion. The environments include:</p>
           </div>
 
@@ -398,18 +413,20 @@
 
         <!-- Gameplay Section Banner -->
         <div class="chapter-banner">
-          <div>
-            <div class="concept-block-kicker" style="margin-bottom: 4px;">Core Systems</div>
-            <h2 class="chapter-banner-title">Gameplay</h2>
+          <div class="chapter-banner-left">
+            <span class="hero-kicker">Core Systems</span>
+            <h2 class="chapter-banner-title">Gameplay <span>Systems</span></h2>
           </div>
-          <span class="chapter-banner-note">6 Pillars • Open World, Investigation &amp; Spectral Companion</span>
+          <span class="chapter-banner-note">6 Core Pillars • Exploration, Crime &amp; Paranormal</span>
         </div>
 
         <!-- 04 / Exploration and Travel (Images 1 & 5) -->
         <section class="editorial-stack concept-section" id="sec-exploration">
           <div class="editorial-copy wide">
-            <div class="concept-block-kicker">04 / Gameplay — Mobility</div>
-            <h2 class="editorial-title">Exploration and Travel</h2>
+            <div class="studio-heading">
+              <div class="concept-block-kicker">04 — Mobility</div>
+              <h2 class="editorial-title">Exploration <span>and Travel</span></h2>
+            </div>
             <p class="editorial-text">You explore the region on foot and by police vehicle. Ishita travels with you, sitting beside you, in the back seat, or on top of the car.</p>
           </div>
           <div class="art-grid-2">
@@ -418,13 +435,15 @@
           </div>
         </section>
 
-        <hr class="concept-divider" />
+        ${dividerHtml}
 
         <!-- 05 / Manual Map & Spectral Guidance (Images 6 & 7) -->
         <section class="editorial-stack concept-section" id="sec-navigation">
           <div class="editorial-copy wide">
-            <div class="concept-block-kicker">05 / Gameplay — Diegetic Navigation</div>
-            <h2 class="editorial-title">No Navigation UI — Guided by Ishita</h2>
+            <div class="studio-heading">
+              <div class="concept-block-kicker">05 — Diegetic Navigation</div>
+              <h2 class="editorial-title">Guided <span>by Ishita</span></h2>
+            </div>
             <p class="editorial-text">The game has no navigation UI. Vikrant must open the map manually each time to identify points of interest. Ishita then guides him by appearing at road intersections and standing in the direction the player needs to take, pointing toward the correct path.</p>
           </div>
           <div class="art-grid-2">
@@ -433,13 +452,15 @@
           </div>
         </section>
 
-        <hr class="concept-divider" />
+        ${dividerHtml}
 
         <!-- 06 / Crime and Law (Images 8 & 9) -->
         <section class="editorial-stack concept-section" id="sec-crime">
           <div class="editorial-copy wide">
-            <div class="concept-block-kicker">06 / Gameplay — Living World</div>
-            <h2 class="editorial-title">Crime and Law</h2>
+            <div class="studio-heading">
+              <div class="concept-block-kicker">06 — The Living World</div>
+              <h2 class="editorial-title">Crime <span>and Law</span></h2>
+            </div>
             <p class="editorial-text">Players deal with drug cartels and other criminal enemies. Activities include investigating crime scenes, following missing person cases, and stopping passing vehicles for inspections while driving.</p>
             <p class="editorial-text">In certain situations, the player can choose to let criminals go in exchange for money, or arrest them and send them to jail to earn reputation stars. Vikrant’s corrupt past gives these choices weight, and they shape how the locals, the gangs and the story respond to him.</p>
           </div>
@@ -449,13 +470,15 @@
           </div>
         </section>
 
-        <hr class="concept-divider" />
+        ${dividerHtml}
 
         <!-- 07 / The Dead and the Paranormal (Images 10 & 11) -->
         <section class="editorial-stack concept-section" id="sec-paranormal">
           <div class="editorial-copy wide">
-            <div class="concept-block-kicker">07 / Gameplay — Dead World</div>
-            <h2 class="editorial-title">The Dead and the Paranormal</h2>
+            <div class="studio-heading">
+              <div class="concept-block-kicker">07 — The Dead World</div>
+              <h2 class="editorial-title">The Dead <span>and the Paranormal</span></h2>
+            </div>
             <p class="editorial-text">Players encounter the dead and help fulfil their final wishes so they can find peace. Haunted houses, lonely roads and abandoned places hold restless spirits waiting for help, and they are part of the open world at all times. Players may also meet unexpected, dangerous confrontations with corrupted ghosts.</p>
           </div>
           <div class="art-grid-2">
@@ -464,13 +487,15 @@
           </div>
         </section>
 
-        <hr class="concept-divider" />
+        ${dividerHtml}
 
         <!-- 08 / Stealth or Direct Action (Images 12, 13 & 14) -->
         <section class="editorial-stack concept-section" id="sec-stealth">
           <div class="editorial-copy wide">
-            <div class="concept-block-kicker">08 / Gameplay — Encounters</div>
-            <h2 class="editorial-title">Stealth or Direct Action</h2>
+            <div class="studio-heading">
+              <div class="concept-block-kicker">08 — Encounters</div>
+              <h2 class="editorial-title">Stealth <span>or Direct Action</span></h2>
+            </div>
             <p class="editorial-text">When entering enemy territory, Vikrant can approach situations through stealth or direct action, though at certain moments the choice may be restricted by the story.</p>
             <p class="editorial-text">Ishita plays a pivotal role in these encounters. At the player’s command, she can distract guards from behind, letting the player sneak up for takedowns, or create environmental distractions such as slamming doors and flickering lights. Every action Ishita performs is initially non-lethal, but as the chapters progress, things begin to change.</p>
           </div>
@@ -483,34 +508,36 @@
           </div>
         </section>
 
-        <hr class="concept-divider" />
+        ${dividerHtml}
 
         <!-- 09 / Secrets and Side Activities (Image 15) -->
         <section class="editorial-split concept-section" id="sec-secrets">
           <div class="editorial-copy">
-            <div class="concept-block-kicker">09 / Gameplay — Discovery</div>
-            <h2 class="editorial-title">Secrets and Side Activities</h2>
+            <div class="studio-heading">
+              <div class="concept-block-kicker">09 — Discovery</div>
+              <h2 class="editorial-title">Secrets <span>and Side Activities</span></h2>
+            </div>
             <p class="editorial-text">The main story is deep and narrative-driven, and it is surrounded by additional activities and secrets that unfold as players explore the region: missing person cases, haunted places, spirit wishes, gang territories and hidden clues about the place itself.</p>
           </div>
           ${artHtml(img15, "ratio-16x9", "Inspect")}
         </section>
 
-        <hr class="concept-divider" />
+        ${dividerHtml}
 
         <!-- Closing Cinematic Image 16 -->
         <section class="finale-wrap" aria-label="Closing Concept Artwork">
           ${artHtml(img16, "ratio-16x9", "Inspect Artwork")}
           <div class="finale-caption">
-            <span>Echo of Two Worlds</span>
-            <span>Project 2 Souls — Concept &amp; Gameplay Pitch</span>
+            <span><strong>Echo of Two</strong> Worlds</span>
+            <span><strong>Project 2</strong> Souls — Concept &amp; Gameplay</span>
           </div>
         </section>
 
-        <hr class="concept-divider" />
+        ${dividerHtml}
 
         <!-- Quick Archive Directory -->
         <section class="archive-strip" aria-label="Production Archive Sections">
-          <h2 class="archive-strip-title">Continue Exploring the Project</h2>
+          <h2 class="archive-strip-title">Continue <span>Exploring</span></h2>
           <div class="archive-cards">
             <button type="button" class="archive-card" data-nav="story">
               <div class="archive-card-top">
@@ -632,7 +659,7 @@
       <div class="section-header">
         <div>
           <div class="section-kicker">Visual Storyboard &amp; Narrative</div>
-          <h1 class="section-title">Story Chapters</h1>
+          <h1 class="section-title">Story <span>Chapters</span></h1>
           <p class="section-desc">Choose a chapter below to view every storyboard panel in sequence.</p>
         </div>
       </div>
@@ -920,7 +947,7 @@
       <div class="section-header">
         <div>
           <div class="section-kicker">Cast &amp; Turnaround Sheets</div>
-          <h1 class="section-title">Characters</h1>
+          <h1 class="section-title">Cast &amp; <span>Characters</span></h1>
           <p class="section-desc">Lead characters Vikrant and Ishita followed by the full cast. Click any sheet to inspect full resolution with zoom &amp; pan.</p>
         </div>
         <div class="section-toolbar">
@@ -996,7 +1023,7 @@
       <div class="section-header">
         <div>
           <div class="section-kicker">World Geography • Goa</div>
-          <h1 class="section-title">Game Maps</h1>
+          <h1 class="section-title">Game <span>Maps</span></h1>
           <p class="section-desc">Explore both regions of the Goa-inspired world. Click any map to open the interactive zoom &amp; pan inspector.</p>
         </div>
       </div>
@@ -1057,7 +1084,7 @@
       <div class="section-header">
         <div>
           <div class="section-kicker">Vehicle Concepts • Arts/Vehicle</div>
-          <h1 class="section-title">Vehicles</h1>
+          <h1 class="section-title">Patrol <span>Vehicles</span></h1>
           <p class="section-desc">Vehicle concepts and turnaround sheets for the Goa district. Click to inspect details at full scale.</p>
         </div>
       </div>
